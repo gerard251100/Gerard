@@ -2648,8 +2648,10 @@ function startCountdown(doneText = '¡La oferta terminó!') {
 /* =================================================================
    Sorteo: "Registra tu código"
    ================================================================= */
-const raffleOn = () => settingsCache?.raffle_on !== '0';
 const raffleDate = () => new Date(`${settingsCache?.raffle_date || '2026-11-30T20:00'}:00-04:00`);
+// El sorteo se ve en la tienda solo si está encendido y todavía no pasó su fecha (más unas horas de margen).
+const RAFFLE_GRACE_MS = 4 * 3600000;
+const raffleOn = () => settingsCache?.raffle_on !== '0' && Date.now() < raffleDate().getTime() + RAFFLE_GRACE_MS;
 const rafflePrizesList = () => String(settingsCache?.raffle_prizes || 'Yara Elixir|Asad clásico').split('|').filter(Boolean);
 const PLACE = ['1er premio', '2do premio', '3er premio', '4to premio', '5to premio'];
 
@@ -2660,7 +2662,7 @@ const myCodes = {
 };
 
 function raffleBanner() {
-  if (!raffleOn() || Date.now() > raffleDate().getTime() + 7 * 86400000) return '';
+  if (!raffleOn()) return '';
   const prizes = rafflePrizesList();
   return `
     <a class="raffle-banner" href="#/sorteo">
@@ -2675,6 +2677,8 @@ function raffleBanner() {
 }
 
 async function viewRaffle() {
+  // Sorteo terminado o apagado: la página del sorteo ya no existe para los clientes.
+  if (!raffleOn()) { location.replace('#/'); return; }
   const data = await api('/api/raffle');
   const prizes = data.prizes;
   const date = new Date(`${data.date}:00-04:00`);

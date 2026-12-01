@@ -1610,7 +1610,9 @@ route('GET', '/api/raffle', async () => {
 });
 
 route('POST', '/api/raffle/register', async (ctx) => {
-  if (getSettings().raffle_on !== '1') throw new HttpError(400, 'El sorteo no está activo');
+  const rs = getSettings();
+  if (rs.raffle_on !== '1') throw new HttpError(400, 'El sorteo no está activo');
+  if (Date.now() > new Date(`${rs.raffle_date}:00-04:00`).getTime() + 4 * 3600000) throw new HttpError(400, 'El sorteo ya terminó');
   const ipKey = `raffle:${clientIp(ctx.req)}`;
   // Contra quien intente adivinar códigos: máximo 12 intentos fallidos cada 15 minutos.
   if (tooMany(ipKey, 12, 15 * MINUTE)) throw new HttpError(429, 'Demasiados intentos. Espera 15 minutos.');
