@@ -1875,7 +1875,9 @@ function bindOpForm(form, { defaultPrice, url, priceKey, done, reload }, byId) {
     for (const it of items) {
       addLine();
       const line = box.lastElementChild;
-      $('[data-l="perfume_id"]', line).value = String(it.perfume_id);
+      const sel = $('[data-l="perfume_id"]', line);
+      sel.value = String(it.perfume_id);
+      sel._ppSync?.();
       $('[data-l="quantity"]', line).value = it.quantity;
       $(`[data-l="${priceKey}"]`, line).value = it.price;
     }
@@ -3810,6 +3812,124 @@ function raffleShow(result, { test = false, replay = false, onClose } = {}) {
   $('#rsActions', stage).innerHTML = `<button type="button" class="btn solid rs-start">▶ ${replay ? 'Mostrar ganadores' : 'Empezar sorteo'}</button>`;
   $('.rs-start', stage).addEventListener('click', () => play(0));
 }
+
+
+/* ---- Buscador de perfumes en las filas de venta, compra, baja y proforma ---- */
+// Cada <select data-l="perfume_id"> se muestra como un cuadro donde se escribe para buscar.
+// El <select> sigue guardando el valor, así el resto del panel funciona igual.
+const normText = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function perfumePicker(select) {
+  if (select.dataset.picker) return;
+  select.dataset.picker = '1';
+  const required = select.required;
+  select.required = false;
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  select.classList.add('pp-native');
+  const wrap = document.createElement('div');
+  wrap.className = 'pp';
+  select.before(wrap);
+  wrap.append(select);
+  wrap.insertAdjacentHTML('beforeend', `
+    <input type="search" class="pp-input" placeholder="🔍 Escribe para buscar el perfume…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Buscar perfume" role="combobox" aria-expanded="false">
+    <div class="pp-list" role="listbox" hidden></div>`);
+  const input = $('.pp-input', wrap);
+  const list = $('.pp-list', wrap);
+  const options = [...select.options].filter((o) => o.value).map((o) => {
+    const m = /^(.*?)(\s*\(stock: (-?\d+)\))?$/.exec(o.textContent);
+    return { value: o.value, label: o.textContent, name: m[1], stock: m[3] ?? null, key: normText(o.textContent) };
+  });
+  const labelOf = (v) => options.find((o) => o.value === v)?.name || '';
+  let typed = false;
+  let active = 0;
+  let shown = [];
+  const validate = () => input.setCustomValidity(required && !select.value ? 'Elige un perfume de la lista' : '');
+  const sync = () => { input.value = labelOf(select.value); validate(); };
+  // La lista usa el espacio libre entre el cuadro y el teclado / el menú de abajo.
+  const fit = () => {
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const bar = $('#tabbar')?.offsetHeight && getComputedStyle($('#tabbar')).display !== 'none' ? $('#tabbar').offsetHeight : 0;
+    const free = vh - input.getBoundingClientRect().bottom - bar - 12;
+    list.style.maxHeight = `${Math.max(150, Math.min(320, free))}px`;
+  };
+  const open = () => { list.hidden = false; input.setAttribute('aria-expanded', 'true'); fit(); };
+  // En el celular, subir el cuadro hacia arriba de la pantalla para que la lista se vea entera.
+  const lift = () => {
+    if (window.innerWidth > 720) return;
+    const top = $('#topbar')?.offsetHeight || 0;
+    const y = input.getBoundingClientRect().top + window.scrollY - top - 12;
+    window.scrollTo({ top: y, behavior: 'smooth' });
+    setTimeout(fit, 350);
+  };
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  const render = () => {
+    const words = typed ? normText(input.value).split(/\s+/).filter(Boolean) : [];
+    shown = options.filter((o) => words.every((w) => o.key.includes(w))).slice(0, 60);
+    if (active >= shown.length) active = 0;
+    list.innerHTML = shown.length
+      ? shown.map((o, i) => `<button type="button" class="pp-opt ${i === active ? 'active' : ''} ${o.value === select.value ? 'sel' : ''}" data-v="${o.value}" role="option">
+          <span>${esc(o.name)}</span>${o.stock != null ? `<span class="pp-stock ${Number(o.stock) <= 0 ? 'out' : ''}">stock ${esc(o.stock)}</span>` : ''}</button>`).join('')
+      : '<div class="pp-empty">No hay perfumes con ese nombre</div>';
+    open();
+    $('.pp-opt.active', list)?.scrollIntoView({ block: 'nearest' });
+  };
+  const choose = (v) => {
+    select.value = v;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    sync();
+    close();
+    typed = false;
+  };
+  input.addEventListener('focus', () => {
+    typed = false; active = 0; render();
+    setTimeout(() => input.select(), 0);
+    lift();
+    setTimeout(lift, 400); // otra vez cuando ya abrió el teclado
+  });
+  input.addEventListener('input', () => {
+    typed = true;
+    active = 0;
+    // Si cambias el texto, el perfume elegido antes deja de estar elegido hasta que toques otro.
+    if (select.value && input.value !== labelOf(select.value)) {
+      select.value = '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      validate();
+    }
+    render();
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) { render(); return; }
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % Math.max(1, shown.length);
+      render();
+    } else if (e.key === 'Enter') {
+      if (!list.hidden && shown[active]) { e.preventDefault(); choose(shown[active].value); }
+    } else if (e.key === 'Escape') {
+      close();
+      sync();
+    }
+  });
+  // pointerdown + preventDefault: el toque elige el perfume antes de que el cuadro pierda el foco.
+  list.addEventListener('pointerdown', (e) => e.preventDefault());
+  list.addEventListener('click', (e) => {
+    const opt = e.target.closest('.pp-opt');
+    if (opt) choose(opt.dataset.v);
+  });
+  input.addEventListener('blur', () => setTimeout(() => { close(); sync(); }, 120));
+  select._ppSync = sync;
+  sync();
+}
+// Se activa solo en cada fila nueva (venta, compra, baja y proforma).
+new MutationObserver((records) => {
+  for (const r of records) {
+    for (const n of r.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.('select[data-l="perfume_id"]')) perfumePicker(n);
+      n.querySelectorAll?.('select[data-l="perfume_id"]').forEach(perfumePicker);
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
 
 function viewComingSoon() {
   const wa = settingsCache?.whatsapp ? waLink(settingsCache.whatsapp, 'Hola Distinto SCZ, quiero saber cuándo abren la tienda.') : '';
