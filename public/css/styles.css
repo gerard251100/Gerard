@@ -1606,3 +1606,28 @@ body.app-mode .tab-item.active { color: var(--fg); }
   .pp-list { max-height: 45vh; }
   .pp-opt { padding: 0.8rem 0.75rem; font-size: 0.92rem; }
 }
+
+/* ---- Catálogo: pestañas Diseñador / Árabe / Nicho ---- */
+.line-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.4rem; margin: 0 0 1rem; padding: 0.35rem; border: 1px solid var(--line-soft); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
+.line-tab { display: flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.8rem 0.6rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-family: var(--sans); font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; transition: background 0.25s, color 0.25s; white-space: nowrap; }
+.line-tab:hover { color: var(--fg); }
+.line-tab.active { background: #fff; color: #000; font-weight: 600; box-shadow: 0 6px 20px rgba(255, 255, 255, 0.12); }
+.line-count { font-size: 0.68rem; letter-spacing: 0; opacity: 0.55; }
+body.bf-mode .line-tab.active { box-shadow: 0 0 0 1px var(--bf), 0 6px 20px rgba(255, 43, 67, 0.25); }
+.brand-bar[hidden] { display: none; }
+.catalog-tools { align-items: center; }
+.chips-sm .chip { font-size: 0.66rem; padding: 0.35rem 0.8rem; }
+.catalog-note { margin: -0.6rem 0 1rem; }
+.catalog-note[hidden] { display: none; }
+@media (max-width: 720px) {
+  .line-tabs { position: sticky; top: var(--topbar-h, 56px); z-index: 15; background: #000; box-shadow: 0 0 0 10px #000, 0 14px 18px -6px rgba(0, 0, 0, 0.9); }
+  .line-tab { padding: 0.75rem 0.3rem; font-size: 0.72rem; letter-spacing: 0.12em; }
+  .catalog-tools input[type="search"] { max-width: none; flex: 1 1 100%; }
+}
+/* Panel: pestaña de cada marca */
+.brand-lines summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.brand-lines-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; margin-top: 1rem; }
+.brand-line-row { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line-soft); border-radius: 12px; text-transform: none; letter-spacing: normal; font-size: 0.9rem; color: var(--fg); }
+.brand-line-row.is-missing { border-color: rgba(241, 210, 122, 0.6); }
+.brand-line-row select { width: auto; padding: 0.35rem 0.5rem; }
+.brand-lines-foot { grid-column: 1 / -1; }

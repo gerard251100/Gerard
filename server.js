@@ -885,7 +885,7 @@ route('PATCH', '/api/orders/:id/payment', async (ctx) => {
 
 // ---- Ajustes de la tienda (QR de pago, WhatsApp)
 
-const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes'];
+const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes', 'brand_lines'];
 const DEFAULT_SETTINGS = {
   payment_qr: '/img/qr-yape.jpg', whatsapp: '59163626511', coming_soon: '',
   black_friday: '1', black_friday_end: '2026-11-30T23:59', // diseño Black Friday y fecha en que termina la oferta
@@ -931,6 +931,16 @@ route('PUT', '/api/admin/settings', async (ctx) => {
       .map((x) => text(x, 80)).filter(Boolean).slice(0, 10);
     if (!prizes.length) throw new HttpError(400, 'Escribe al menos un premio');
     upsert.run('raffle_prizes', prizes.join('|'));
+  }
+  // Pestaña del catálogo de cada marca (solo las que cambian respecto a la clasificación inicial).
+  if ('brand_lines' in ctx.body) {
+    const src = ctx.body.brand_lines && typeof ctx.body.brand_lines === 'object' ? ctx.body.brand_lines : {};
+    const out = {};
+    for (const [k, v] of Object.entries(src).slice(0, 300)) {
+      const key = text(k, 60).toLowerCase();
+      if (key && ['disenador', 'arabe', 'nicho'].includes(v)) out[key] = v;
+    }
+    upsert.run('brand_lines', JSON.stringify(out));
   }
   if ('black_friday_end' in ctx.body) {
     const end = text(ctx.body.black_friday_end, 20);

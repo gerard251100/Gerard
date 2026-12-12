@@ -603,56 +603,125 @@ async function hasStock(id, quantity, decantMl = null) {
   }
 }
 
-const brandOf = (p) => (p.brand || '').trim() || 'Otras marcas';
+// ---- Tipo de perfume por marca: Diseñador / Árabe / Nicho ----
+const LINES = [['disenador', 'Diseñador'], ['arabe', 'Árabe'], ['nicho', 'Nicho']];
+const LINE_NAMES = Object.fromEntries(LINES);
+// Clasificación inicial (la confirmó el dueño). Desde el panel se puede cambiar cada marca.
+const DEFAULT_BRAND_LINES = {
+  'carolina herrera': 'disenador', 'jean paul gaultier': 'disenador', valentino: 'disenador', nautica: 'disenador',
+  xerjoff: 'nicho',
+  afnan: 'arabe', 'al haramain': 'arabe', armaf: 'arabe', asdaaf: 'arabe', dumont: 'arabe', emper: 'arabe',
+  'french avenue': 'arabe', 'jo milano': 'arabe', khadlaj: 'arabe', king: 'arabe', lattafa: 'arabe',
+  'maison alhambra': 'arabe', mykonos: 'arabe', rasasi: 'arabe', rayhaan: 'arabe', riff: 'arabe', zimaya: 'arabe',
+};
+const brandKey = (b) => String(b || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+// "afnan" -> "Afnan", "DUMONT" -> "Dumont", "Jo milano" -> "Jo Milano"
+const niceBrand = (b) => String(b || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase());
+function brandLineMap() {
+  let saved = {};
+  try { saved = JSON.parse(settingsCache?.brand_lines || '{}') || {}; } catch { saved = {}; }
+  return { ...DEFAULT_BRAND_LINES, ...saved };
+}
+// Una marca que nadie clasificó todavía se muestra en Árabe (y el panel avisa).
+const lineOf = (p, map = brandLineMap()) => map[brandKey(p.brand)] || 'arabe';
+const brandOf = (p) => niceBrand(p.brand) || 'Otras marcas';
 
-// Buscador + filtros por categoría y por marca.
+// Pestañas Diseñador / Árabe / Nicho, submenú de marcas, buscador y filtros extra.
+let catalogLine = null; // se recuerda la pestaña al volver al catálogo
 function catalogFilters(perfumes, onChange) {
+  const map = brandLineMap();
   const hasDeals = perfumes.some((p) => p.discount_pct > 0);
   const hasDecants = perfumes.some((p) => p.decants?.length);
   const startDeals = hasDeals && location.hash.includes('ofertas');
-  const categories = [...new Set(perfumes.map((p) => p.category).filter(Boolean))];
-  const counts = {};
-  perfumes.forEach((p) => { counts[brandOf(p)] = (counts[brandOf(p)] || 0) + 1; });
-  const brands = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'es'));
+  const lineCount = {};
+  perfumes.forEach((p) => { const l = lineOf(p, map); lineCount[l] = (lineCount[l] || 0) + 1; });
+  const lines = LINES.filter(([k]) => lineCount[k]);
+  if (!lines.some(([k]) => k === catalogLine)) catalogLine = lines.some(([k]) => k === 'disenador') ? 'disenador' : lines[0]?.[0] || 'disenador';
+  const genders = [...new Set(perfumes.map((p) => p.category).filter(Boolean))];
   const html = `
-    <div class="toolbar">
-      <input type="search" id="q" placeholder="Buscar por nombre o marca…">
-      <div class="chips" data-group="cat">
+    <div class="line-tabs" role="tablist" aria-label="Tipo de perfume">
+      ${lines.map(([k, label]) => `<button type="button" class="line-tab" role="tab" data-line="${k}">${label}<span class="line-count">${lineCount[k]}</span></button>`).join('')}
+    </div>
+    <div class="brand-bar" id="brandBar">
+      <span class="brand-bar-label">Marcas</span>
+      <div class="chips" data-group="brand"></div>
+    </div>
+    <div class="toolbar catalog-tools">
+      <input type="search" id="q" placeholder="Buscar en toda la tienda…">
+      <div class="chips chips-sm" data-group="cat">
         <button class="chip ${startDeals ? '' : 'active'}" data-val="">Todos</button>
         ${hasDeals ? `<button class="chip chip-deal ${startDeals ? 'active' : ''}" data-val="__ofertas">${bfActive() ? '🔥 Black Distinto' : '🔥 Ofertas'}</button>` : ''}
         ${hasDecants ? '<button class="chip chip-decant" data-val="__decants">💧 Decants</button>' : ''}
-        ${categories.map((c) => `<button class="chip" data-val="${esc(c)}">${esc(c)}</button>`).join('')}
+        ${genders.map((c) => `<button class="chip" data-val="${esc(c)}">${esc(c)}</button>`).join('')}
       </div>
     </div>
-    ${brands.length > 1 ? `
-      <div class="brand-bar">
-        <span class="brand-bar-label">Marcas</span>
-        <div class="chips" data-group="brand">
-          <button class="chip active" data-val="">Todas</button>
-          ${brands.map((b) => `<button class="chip" data-val="${esc(b)}">${esc(b)} <span class="chip-count">${counts[b]}</span></button>`).join('')}
-        </div>
-      </div>` : ''}`;
+    <div class="catalog-note small muted" id="catNote" hidden></div>`;
   const bind = (root) => {
     const sel = { cat: startDeals ? '__ofertas' : '', brand: '' };
-    const apply = () => {
-      const q = $('#q', root).value.trim().toLowerCase();
-      const list = perfumes.filter((p) =>
-        (!sel.cat || (sel.cat === '__ofertas' ? p.discount_pct > 0 : sel.cat === '__decants' ? p.decants?.length > 0 : p.category === sel.cat)) &&
-        (!sel.brand || brandOf(p) === sel.brand) &&
-        (!q || `${p.name} ${p.brand} ${p.description}`.toLowerCase().includes(q)));
-      // Sin marca elegida ni búsqueda: el catálogo se muestra separado por marca.
-      onChange(list, { grouped: !sel.brand && !q && !sel.cat.startsWith('__') && brands.length > 1 });
+    const isSpecial = () => sel.cat === '__ofertas' || sel.cat === '__decants';
+    const drawBrands = () => {
+      const counts = {};
+      perfumes.filter((p) => lineOf(p, map) === catalogLine).forEach((p) => { counts[brandOf(p)] = (counts[brandOf(p)] || 0) + 1; });
+      const brands = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'es'));
+      $('[data-group="brand"]', root).innerHTML = `
+        <button class="chip ${sel.brand ? '' : 'active'}" data-val="">Todas <span class="chip-count">${brands.reduce((n, b) => n + counts[b], 0)}</span></button>
+        ${brands.map((b) => `<button class="chip ${sel.brand === b ? 'active' : ''}" data-val="${esc(b)}">${esc(b)} <span class="chip-count">${counts[b]}</span></button>`).join('')}`;
     };
-    $('#q', root).addEventListener('input', apply);
-    $$('[data-group]', root).forEach((group) => {
-      $$('.chip', group).forEach((chip) => chip.addEventListener('click', () => {
-        $$('.chip', group).forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-        sel[group.dataset.group] = chip.dataset.val;
-        apply();
-      }));
+    const apply = () => {
+      const q = normText($('#q', root).value.trim());
+      // Buscar, ver ofertas o ver decants recorre toda la tienda (no solo la pestaña elegida).
+      const global = Boolean(q) || isSpecial();
+      $$('.line-tab', root).forEach((t) => {
+        const on = !global && t.dataset.line === catalogLine;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', String(on));
+      });
+      $('#brandBar', root).hidden = global;
+      const note = $('#catNote', root);
+      note.hidden = !global;
+      note.textContent = q ? 'Resultados de toda la tienda · toca una pestaña para volver' : global ? 'Mostrando toda la tienda · toca una pestaña para volver' : '';
+      const words = q.split(/\s+/).filter(Boolean);
+      const list = perfumes.filter((p) =>
+        (global || lineOf(p, map) === catalogLine) &&
+        (global || !sel.brand || brandOf(p) === sel.brand) &&
+        (!sel.cat || (sel.cat === '__ofertas' ? p.discount_pct > 0 : sel.cat === '__decants' ? p.decants?.length > 0 : p.category === sel.cat)) &&
+        words.every((w) => normText(`${p.name} ${p.brand} ${p.description || ''}`).includes(w)));
+      // Sin marca elegida ni búsqueda: el catálogo se muestra separado por marca.
+      onChange(list, { grouped: !global && !sel.brand && new Set(list.map(brandOf)).size > 1 });
+    };
+    $$('.line-tab', root).forEach((t) => t.addEventListener('click', () => {
+      catalogLine = t.dataset.line;
+      sel.brand = '';
+      if (isSpecial()) { sel.cat = ''; $$('[data-group="cat"] .chip', root).forEach((c) => c.classList.toggle('active', c.dataset.val === '')); }
+      $('#q', root).value = '';
+      drawBrands();
+      apply();
+      t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    }));
+    $('[data-group="brand"]', root).addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      sel.brand = chip.dataset.val;
+      $$('.chip', chip.parentElement).forEach((c) => c.classList.toggle('active', c === chip));
+      apply();
     });
+    $$('[data-group="cat"] .chip', root).forEach((chip) => chip.addEventListener('click', () => {
+      $$('[data-group="cat"] .chip', root).forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      sel.cat = chip.dataset.val;
+      apply();
+    }));
+    $('#q', root).addEventListener('input', apply);
+    drawBrands();
     apply();
+    // Las pestañas quedan fijas justo debajo de la cabecera (que se achica al bajar).
+    if (!window.__topbarWatch) {
+      window.__topbarWatch = true;
+      const setH = () => document.documentElement.style.setProperty('--topbar-h', `${$('#topbar')?.offsetHeight || 56}px`);
+      setH();
+      window.addEventListener('scroll', setH, { passive: true });
+      window.addEventListener('resize', setH);
+    }
   };
   return { html, bind };
 }
@@ -1388,6 +1457,7 @@ async function adminPerfumes(body) {
       <h2>Catálogo</h2>
       <button class="btn solid" id="newPerfume">+ Agregar perfume</button>
     </div>
+    ${brandLinesCard(perfumes)}
     ${perfumes.length ? `
       <div class="catalog-search">
         <input type="search" id="catSearch" placeholder="Buscar por nombre, marca o categoría…" value="${esc(catalogQuery)}" aria-label="Buscar perfume">
@@ -1423,6 +1493,7 @@ async function adminPerfumes(body) {
       </table></div>`
       : '<div class="empty">Aún no hay perfumes. Agrega el primero para armar tu catálogo.</div>'}`;
   $('#newPerfume').addEventListener('click', () => perfumeForm());
+  bindBrandLines(body, perfumes);
   // Buscador: filtra las filas mientras escribes.
   const search = $('#catSearch', body);
   const applySearch = () => {
@@ -3930,6 +4001,52 @@ new MutationObserver((records) => {
     }
   }
 }).observe(document.body, { childList: true, subtree: true });
+
+
+/* ---- Panel: a qué pestaña (Diseñador / Árabe / Nicho) va cada marca ---- */
+function brandLinesCard(perfumes) {
+  if (!perfumes.length) return '';
+  const map = brandLineMap();
+  const brands = {};
+  perfumes.forEach((p) => {
+    const k = brandKey(p.brand);
+    if (!k) return;
+    (brands[k] ||= { name: niceBrand(p.brand), n: 0 }).n += 1;
+  });
+  const keys = Object.keys(brands).sort((a, b) => brands[a].name.localeCompare(brands[b].name, 'es'));
+  const missing = keys.filter((k) => !map[k]);
+  return `
+    <details class="card brand-lines" ${missing.length ? 'open' : ''}>
+      <summary><span class="eyebrow" style="margin:0">Pestañas del catálogo</span>
+        <span class="small muted">· a qué pestaña va cada marca (Diseñador, Árabe o Nicho)</span>
+        ${missing.length ? `<span class="badge pending">${missing.length} sin clasificar</span>` : ''}</summary>
+      ${missing.length ? `<p class="small" style="color:var(--warn)">⚠ ${missing.map((k) => esc(brands[k].name)).join(', ')} ${missing.length === 1 ? 'no tiene' : 'no tienen'} pestaña: por ahora se ${missing.length === 1 ? 'muestra' : 'muestran'} en Árabe. Elige la correcta y guarda.</p>` : ''}
+      <form id="brandLinesForm" class="brand-lines-grid">
+        ${keys.map((k) => `
+          <label class="brand-line-row ${map[k] ? '' : 'is-missing'}"><span>${esc(brands[k].name)} <span class="muted small">(${brands[k].n})</span></span>
+            <select data-brand="${esc(k)}">
+              ${LINES.map(([v, label]) => `<option value="${v}" ${(map[k] || 'arabe') === v ? 'selected' : ''}>${label}</option>`).join('')}
+            </select></label>`).join('')}
+        <div class="brand-lines-foot"><button class="btn solid" type="submit">Guardar pestañas</button></div>
+      </form>
+    </details>`;
+}
+
+function bindBrandLines(body, perfumes) {
+  const form = $('#brandLinesForm', body);
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    // Se guarda solo lo que difiere de la clasificación inicial.
+    const out = {};
+    $$('select[data-brand]', form).forEach((s) => { if (DEFAULT_BRAND_LINES[s.dataset.brand] !== s.value) out[s.dataset.brand] = s.value; });
+    withBusy(e.submitter, async () => {
+      settingsCache = (await api('/api/admin/settings', { method: 'PUT', body: { brand_lines: out } })).settings;
+      toast('Pestañas del catálogo guardadas');
+      reloadCatalog();
+    });
+  });
+}
 
 function viewComingSoon() {
   const wa = settingsCache?.whatsapp ? waLink(settingsCache.whatsapp, 'Hola Distinto SCZ, quiero saber cuándo abren la tienda.') : '';
