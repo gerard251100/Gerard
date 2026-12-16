@@ -335,6 +335,7 @@ async function router() {
   // Modo "Próximamente": los visitantes ven la pantalla de lanzamiento (salvo para ingresar).
   const soon = !ADMIN_APP && settingsCache?.coming_soon === '1' && !state.user && route !== '#/login';
   document.body.classList.toggle('soon-mode', soon);
+  document.body.classList.toggle('on-admin', route.startsWith('#/admin')); // sin nieve mientras se trabaja en el panel
   if (soon) { viewComingSoon(); return; }
   const view = route.startsWith('#/pedido/') ? () => viewTrack(route.slice('#/pedido/'.length))
     : route.startsWith('#/admin/') ? () => viewAdmin(route.slice('#/admin/'.length))
@@ -410,7 +411,7 @@ async function viewHome() {
     <div id="homeCombos"></div>
     <section class="section bf-deals" id="deals" hidden>
       <div class="section-head">
-        <div><div class="eyebrow bf-eyebrow">Black Distinto</div><h2>Ofertas imperdibles</h2></div>
+        <div><div class="eyebrow bf-eyebrow">${bfActive() ? 'Black Distinto' : xmasActive() ? 'Regalos en oferta' : 'Ofertas'}</div><h2>Ofertas imperdibles</h2></div>
         <a class="btn sm" href="#/catalogo?ofertas">Ver todas</a>
       </div>
       <div id="dealsGrid"></div>
@@ -740,7 +741,7 @@ function productGrid(list, mode, { grouped } = {}) {
 }
 
 async function viewCatalog() {
-  app.innerHTML = `${bfStrip('Descuentos especiales en perfumes originales · toca <u>Black Distinto</u> para ver solo las ofertas')}<div class="section-head"><div><div class="eyebrow">Colección</div><h2>Catálogo</h2></div></div><div id="catalog"></div>`;
+  app.innerHTML = `${bfStrip('Descuentos especiales en perfumes originales · toca <u>Black Distinto</u> para ver solo las ofertas')}${xmasBanner()}<div class="section-head"><div><div class="eyebrow">Colección</div><h2>Catálogo</h2></div></div><div id="catalog"></div>`;
   const { perfumes, combos = [] } = await api('/api/catalog');
   rememberCatalog(perfumes);
   rememberCombos(combos);
@@ -1378,6 +1379,7 @@ function adminSummary(body, s) {
       </div>
       <button class="btn ${soon ? 'solid' : ''}" id="launchToggle">${soon ? 'Abrir la tienda al público' : 'Poner en "Próximamente"'}</button>
     </div>
+    ${xmasCard()}
     <form class="card bf-card ${settingsCache?.black_friday === '1' ? 'is-on' : ''}" id="bfForm">
       <div>
         <div class="eyebrow" style="margin:0">Campaña</div>
@@ -1411,6 +1413,7 @@ function adminSummary(body, s) {
       <button class="btn" data-go="catalogo">Agregar perfume</button>
       <button class="btn" data-go="pedidos">Gestionar pedidos</button>
     </div>`;
+  bindXmasCard(body);
   $$('[data-go]', body).forEach((b) => b.addEventListener('click', () => viewAdmin(b.dataset.go)));
   $('#bfForm', body).addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2630,7 +2633,7 @@ $('#year').textContent = new Date().getFullYear();
   } catch { /* sin sesión */ }
   // El botón flotante usa el número de WhatsApp configurado en Pagos y cuenta.
   if (settingsCache?.whatsapp) $('#waFloat').href = waLink(settingsCache.whatsapp, 'Hola Distinto SCZ, quiero información sobre sus perfumes.');
-  if (!ADMIN_APP) applyBlackFriday();
+  if (!ADMIN_APP) { applyBlackFriday(); applyXmas(); }
   router();
 })();
 
@@ -4044,6 +4047,110 @@ function bindBrandLines(body, perfumes) {
       settingsCache = (await api('/api/admin/settings', { method: 'PUT', body: { brand_lines: out } })).settings;
       toast('Pestañas del catálogo guardadas');
       reloadCatalog();
+    });
+  });
+}
+
+
+/* =================================================================
+   Tema de Navidad "travieso" (diseño propio: lima ácido, rojo y dorado)
+   ================================================================= */
+// Frases del banner: lo que va entre *asteriscos* se resalta.
+const XMAS_PHRASES = [
+  'Este año la Navidad huele *DISTINTO*',
+  'Pórtate mal. *Huele bien.*',
+  'En la lista de los traviesos también se *huele rico*',
+  '¿Regalo de compromiso? No. Regala algo *DISTINTO*.',
+];
+function xmasEnd() { return new Date(`${settingsCache?.xmas_end || '2027-01-06T23:59'}:00-04:00`); }
+function xmasActive() { return !ADMIN_APP && settingsCache?.xmas !== '0' && Date.now() < xmasEnd().getTime(); }
+function xmasPhrase() {
+  const v = settingsCache?.xmas_phrase ?? '0';
+  return /^\d$/.test(v) ? XMAS_PHRASES[Number(v)] || XMAS_PHRASES[0] : v;
+}
+const xmasMarkup = (t) => esc(t).replace(/\*(.+?)\*/g, '<em class="xm-hl">$1</em>');
+
+// Adorno navideño propio (esfera con brillo), torcido a propósito.
+function xmasBauble(color, tilt, len) {
+  const fill = { lime: ['#d7ff5a', '#7fb800'], red: ['#ff4a5f', '#a3001b'], gold: ['#f6dd8f', '#b8892e'] }[color];
+  const id = `xb${color}${len}`;
+  return `<span class="xm-bauble" style="--tilt:${tilt}deg;--len:${len}px" aria-hidden="true">
+    <svg viewBox="0 0 40 52" width="34" height="44"><defs><radialGradient id="${id}" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="${fill[0]}"/><stop offset="1" stop-color="${fill[1]}"/></radialGradient></defs>
+      <rect x="15" y="2" width="10" height="7" rx="1.5" fill="#d9b45a"/><circle cx="20" cy="30" r="17" fill="url(#${id})"/>
+      <path d="M5 27c5 4 25 4 30 0" stroke="rgba(255,255,255,.55)" stroke-width="1.4" fill="none"/>
+      <ellipse cx="13" cy="22" rx="4" ry="6" fill="rgba(255,255,255,.35)" transform="rotate(25 13 22)"/></svg></span>`;
+}
+
+function xmasBanner() {
+  if (!xmasActive()) return '';
+  return `
+    <section class="xmas-banner" aria-label="Navidad en Distinto SCZ">
+      <div class="xm-hang">${xmasBauble('red', -14, 26)}${xmasBauble('gold', 9, 44)}${xmasBauble('lime', -6, 18)}</div>
+      <div class="xm-kicker">Navidad traviesa · Distinto SCZ</div>
+      <h2 class="xm-title">${xmasMarkup(xmasPhrase())}</h2>
+      <p class="xm-sub">Perfumes originales para regalar (o para regalarte) · Envíos a toda Bolivia</p>
+    </section>`;
+}
+
+// Luces en la cabecera y nieve suave (solo CSS con transform: no hace lenta la página).
+function applyXmas() {
+  const on = xmasActive();
+  document.body.classList.toggle('xmas-mode', on);
+  $('#xmLights')?.remove();
+  $('#xmSnow')?.remove();
+  if (!on) return;
+  const colors = ['lime', 'red', 'gold'];
+  const bulbs = Array.from({ length: 22 }, (_, i) => `<i class="b-${colors[i % 3]}" style="--d:${((i * 0.37) % 2.4).toFixed(2)}s;--y:${(Math.sin(i * 1.3) * 3).toFixed(1)}px"></i>`).join('');
+  $('#topbar')?.insertAdjacentHTML('beforeend', `<div class="xm-lights" id="xmLights" aria-hidden="true">${bulbs}</div>`);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const n = window.innerWidth < 720 ? 14 : 26;
+  const flakes = Array.from({ length: n }, (_, i) => {
+    const size = 3 + ((i * 7) % 5);
+    return `<span style="left:${((i * 37) % 100)}%;width:${size}px;height:${size}px;--dur:${11 + ((i * 5) % 9)}s;--delay:-${(i * 1.7) % 14}s;--sway:${((i % 2 ? 1 : -1) * (12 + (i % 4) * 6))}px;opacity:${0.35 + ((i % 4) * 0.12)}"></span>`;
+  }).join('');
+  document.body.insertAdjacentHTML('beforeend', `<div class="xm-snow" id="xmSnow" aria-hidden="true">${flakes}</div>`);
+}
+
+// Panel (Resumen): prender / apagar el tema, fecha en que se apaga solo y frase del banner.
+function xmasCard() {
+  const on = settingsCache?.xmas !== '0';
+  const live = xmasActive() || (ADMIN_APP && on && Date.now() < xmasEnd().getTime());
+  const cur = settingsCache?.xmas_phrase ?? '0';
+  const custom = !/^\d$/.test(cur);
+  return `
+    <form class="card xmas-card ${live ? 'is-on' : ''}" id="xmasForm">
+      <div>
+        <div class="eyebrow" style="margin:0">Tema de temporada</div>
+        <h3 style="margin:0.3rem 0">🎄 Navidad ${live ? '· <span class="xm-on">Activo</span>' : on ? '· terminó' : '· apagado'}</h3>
+        <p class="small muted" style="margin:0">Colores lima, rojo y dorado, luces, nieve suave, moño en las tarjetas y un banner arriba del catálogo. Se apaga solo en la fecha que elijas.</p>
+      </div>
+      <div class="bf-fields">
+        <label class="checkbox"><input type="checkbox" name="xmas" ${on ? 'checked' : ''}> Tema de Navidad encendido</label>
+        <div class="field" style="margin:0"><label for="xm-end">Se apaga solo el</label><input type="datetime-local" id="xm-end" name="xmas_end" value="${esc(settingsCache?.xmas_end || '2027-01-06T23:59')}"></div>
+        <div class="field" style="margin:0"><label for="xm-ph">Frase del banner</label>
+          <select id="xm-ph" name="xmas_phrase_sel">
+            ${XMAS_PHRASES.map((p, i) => `<option value="${i}" ${!custom && String(i) === cur ? 'selected' : ''}>${esc(p.replace(/\*/g, ''))}</option>`).join('')}
+            <option value="custom" ${custom ? 'selected' : ''}>Escribir otra frase…</option>
+          </select></div>
+        <div class="field" style="margin:0" id="xm-custom-box" ${custom ? '' : 'hidden'}><label for="xm-custom">Tu frase (pon entre *asteriscos* la palabra a resaltar)</label>
+          <input id="xm-custom" name="xmas_custom" maxlength="90" value="${custom ? esc(cur) : ''}" placeholder="Ej: Este año regala *DISTINTO*"></div>
+        <button class="btn solid" type="submit">Guardar</button>
+      </div>
+    </form>`;
+}
+function bindXmasCard(root) {
+  const f = $('#xmasForm', root);
+  if (!f) return;
+  f.xmas_phrase_sel.addEventListener('change', () => { $('#xm-custom-box', f).hidden = f.xmas_phrase_sel.value !== 'custom'; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const phrase = f.xmas_phrase_sel.value === 'custom' ? f.xmas_custom.value.trim() : f.xmas_phrase_sel.value;
+    if (!phrase) { toast('Escribe tu frase para el banner', true); return; }
+    withBusy(e.submitter, async () => {
+      settingsCache = (await api('/api/admin/settings', { method: 'PUT', body: { xmas: f.xmas.checked, xmas_end: f.xmas_end.value, xmas_phrase: phrase } })).settings;
+      applyXmas();
+      toast(f.xmas.checked ? 'Tema de Navidad guardado 🎄' : 'Tema de Navidad apagado');
+      viewAdmin('resumen');
     });
   });
 }

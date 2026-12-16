@@ -1631,3 +1631,89 @@ body.bf-mode .line-tab.active { box-shadow: 0 0 0 1px var(--bf), 0 6px 20px rgba
 .brand-line-row.is-missing { border-color: rgba(241, 210, 122, 0.6); }
 .brand-line-row select { width: auto; padding: 0.35rem 0.5rem; }
 .brand-lines-foot { grid-column: 1 / -1; }
+
+/* =================================================================
+   Tema de Navidad "travieso": lima ácido, rojo y dorado (diseño propio)
+   ================================================================= */
+:root { --xm-lime: #c6ff3d; --xm-lime-deep: #7fb800; --xm-red: #e2213f; --xm-gold: #d9b45a; }
+body.xmas-mode .eyebrow { color: var(--xm-gold); }
+body.xmas-mode .line-tab.active { background: var(--xm-lime); color: #0a1400; box-shadow: 0 0 0 1px var(--xm-lime), 0 8px 26px rgba(198, 255, 61, 0.28); }
+body.xmas-mode .chip.active { border-color: var(--xm-lime); box-shadow: inset 0 0 0 1px var(--xm-lime); }
+body.xmas-mode .section-head { border-bottom-color: rgba(198, 255, 61, 0.35); }
+body.xmas-mode .brand-head h3 { color: #fff; }
+body.xmas-mode .brand-head { border-bottom-color: rgba(217, 180, 90, 0.35); }
+
+/* Luces en la cabecera */
+.xm-lights {
+  position: absolute; left: 0; right: 0; bottom: -9px; height: 18px; pointer-events: none; z-index: 1;
+  display: flex; justify-content: space-between; padding: 0 2%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Cpath d='M0 3 Q30 13 60 4 T120 3' fill='none' stroke='%23384a1a' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 18px;
+}
+.xm-lights i { display: block; width: 7px; height: 10px; border-radius: 50% 50% 45% 45%; margin-top: calc(5px + var(--y)); position: relative; animation: xmTwinkle 2.4s ease-in-out infinite; animation-delay: var(--d); }
+.xm-lights i::before { content: ''; position: absolute; top: -3px; left: 2px; width: 3px; height: 3px; background: #556b2f; border-radius: 1px; }
+.xm-lights .b-lime { background: var(--xm-lime); box-shadow: 0 0 8px var(--xm-lime); }
+.xm-lights .b-red { background: var(--xm-red); box-shadow: 0 0 8px var(--xm-red); }
+.xm-lights .b-gold { background: var(--xm-gold); box-shadow: 0 0 8px var(--xm-gold); }
+@keyframes xmTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (max-width: 720px) { .xm-lights i:nth-child(n+14) { display: none; } }
+
+/* Nieve: pocos copos, solo transform (se mueve en la GPU, no hace lenta la página) */
+.xm-snow { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
+.xm-snow span { position: absolute; top: -12px; border-radius: 50%; background: radial-gradient(circle, #fff 0 45%, rgba(255, 255, 255, 0.5) 60%, transparent 72%); box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); will-change: transform; animation: xmFall var(--dur) linear infinite; animation-delay: var(--delay); }
+@keyframes xmFall {
+  0% { transform: translate3d(0, -5vh, 0); }
+  50% { transform: translate3d(var(--sway), 52vh, 0); }
+  100% { transform: translate3d(0, 108vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } .xm-lights i { animation: none; } }
+
+/* Banner del catálogo */
+.xmas-banner {
+  position: relative; overflow: hidden; text-align: center; margin: 0 0 1.6rem;
+  padding: 5.2rem 1.4rem 1.8rem; border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(198, 255, 61, 0.18), transparent 60%),
+    radial-gradient(60% 60% at 100% 100%, rgba(226, 33, 63, 0.22), transparent 70%),
+    linear-gradient(160deg, #0c1a05, #050805 55%, #12060a);
+  border: 1px solid rgba(198, 255, 61, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(217, 180, 90, 0.18), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.xmas-banner::after { content: ''; position: absolute; inset: 8px; border-radius: 16px; border: 1px dashed rgba(217, 180, 90, 0.35); pointer-events: none; }
+.xm-hang { position: absolute; top: 0; left: 0; right: 0; height: 0; }
+.xm-bauble { position: absolute; top: 0; transform-origin: 50% 0; transform: rotate(var(--tilt)); animation: xmSwing 5s ease-in-out infinite; }
+.xm-bauble::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: var(--len); background: linear-gradient(var(--xm-gold), rgba(217, 180, 90, 0.4)); }
+.xm-bauble svg { display: block; margin-top: var(--len); margin-left: -17px; position: relative; left: 50%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.xm-bauble:nth-child(1) { left: 9%; }
+.xm-bauble:nth-child(2) { right: 10%; animation-delay: -2s; }
+.xm-bauble:nth-child(3) { left: 24%; animation-delay: -3.5s; }
+@keyframes xmSwing { 0%, 100% { transform: rotate(var(--tilt)); } 50% { transform: rotate(calc(var(--tilt) * -0.5)); } }
+.xm-kicker { font-size: 0.68rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--xm-gold); margin-bottom: 0.6rem; position: relative; }
+.xm-title { font-family: var(--serif); font-size: clamp(1.9rem, 6vw, 3.2rem); line-height: 1.08; margin: 0 auto 0.6rem; max-width: 16ch; color: #fff; position: relative; }
+.xm-hl { font-style: italic; color: var(--xm-lime); text-shadow: 0 0 22px rgba(198, 255, 61, 0.45); display: inline-block; transform: rotate(-2deg); }
+.xm-sub { color: #cfd6c4; font-size: 0.9rem; margin: 0; position: relative; }
+@media (prefers-reduced-motion: reduce) { .xm-bauble { animation: none; } }
+@media (max-width: 720px) {
+  .xmas-banner { padding: 4rem 1rem 1.4rem; border-radius: 18px; }
+  .xm-bauble { --len-m: 0.45; }
+  .xm-bauble::before { height: calc(var(--len) * 0.45); }
+  .xm-bauble svg { margin-top: calc(var(--len) * 0.45); }
+  .xm-bauble:nth-child(3) { display: none; }
+  .xm-bauble svg { width: 28px; height: 36px; margin-left: -14px; }
+}
+
+/* Tarjetas: moño chueco arriba al centro (no tapa foto, etiquetas ni precio) y borde con brillo */
+body.xmas-mode .product .product-img::after {
+  content: ''; position: absolute; top: 0; left: 50%; width: 38px; height: 26px; margin-left: -19px; z-index: 2; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 26'%3E%3Cpath d='M19 9C13 0 3 1 4 8s10 6 15 2z' fill='%23e2213f'/%3E%3Cpath d='M19 9c6-9 16-8 15-1s-10 6-15 2z' fill='%23c0142f'/%3E%3Cpath d='M17 10l-5 15 4-2 2 3 1-15zM21 10l5 15-4-2-2 3-1-15z' fill='%23a70f28'/%3E%3Ccircle cx='19' cy='9.5' r='3.2' fill='%23d9b45a'/%3E%3C/svg%3E") no-repeat center / contain;
+  transform: rotate(-9deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+body.xmas-mode .product:nth-child(even) .product-img::after { transform: rotate(7deg); }
+body.xmas-mode .product:hover { box-shadow: inset 0 0 0 1px rgba(198, 255, 61, 0.55); }
+
+/* Tarjeta del panel */
+.xmas-card { display: flex; justify-content: space-between; gap: 1.2rem; flex-wrap: wrap; border-color: rgba(198, 255, 61, 0.35); margin-bottom: 1rem; }
+.xmas-card > div:first-child { flex: 1 1 280px; }
+.xmas-card.is-on { border-color: var(--xm-lime); }
+.xm-on { color: var(--xm-lime); }
+.xmas-card [hidden] { display: none; }
+body.on-admin .xm-snow { display: none; }

@@ -885,11 +885,13 @@ route('PATCH', '/api/orders/:id/payment', async (ctx) => {
 
 // ---- Ajustes de la tienda (QR de pago, WhatsApp)
 
-const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes', 'brand_lines'];
+const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes', 'brand_lines',
+  'xmas', 'xmas_end', 'xmas_phrase'];
 const DEFAULT_SETTINGS = {
   payment_qr: '/img/qr-yape.jpg', whatsapp: '59163626511', coming_soon: '',
   black_friday: '1', black_friday_end: '2026-11-30T23:59', // diseño Black Friday y fecha en que termina la oferta
   raffle_on: '1', raffle_date: '2026-11-30T20:00', raffle_prizes: 'Yara Elixir|Asad clásico', // sorteo (premios separados por |)
+  xmas: '1', xmas_end: '2027-01-06T23:59', xmas_phrase: '0', // tema de Navidad: se apaga solo después de xmas_end
 };
 
 function getSettings() {
@@ -941,6 +943,17 @@ route('PUT', '/api/admin/settings', async (ctx) => {
       if (key && ['disenador', 'arabe', 'nicho'].includes(v)) out[key] = v;
     }
     upsert.run('brand_lines', JSON.stringify(out));
+  }
+  if ('xmas' in ctx.body) upsert.run('xmas', ctx.body.xmas ? '1' : '0');
+  if ('xmas_end' in ctx.body) {
+    const end = text(ctx.body.xmas_end, 20);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(end)) throw new HttpError(400, 'Fecha de fin del tema de Navidad inválida');
+    upsert.run('xmas_end', end);
+  }
+  if ('xmas_phrase' in ctx.body) {
+    const ph = text(ctx.body.xmas_phrase, 90);
+    if (!ph) throw new HttpError(400, 'Elige o escribe la frase del banner');
+    upsert.run('xmas_phrase', ph);
   }
   if ('black_friday_end' in ctx.body) {
     const end = text(ctx.body.black_friday_end, 20);
