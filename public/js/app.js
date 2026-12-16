@@ -4096,6 +4096,8 @@ function xmasBanner() {
 function applyXmas() {
   const on = xmasActive();
   document.body.classList.toggle('xmas-mode', on);
+  // Color de la barra del celular (arriba) acorde al tema.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#7d0a1b' : '#000000');
   $('#xmLights')?.remove();
   $('#xmSnow')?.remove();
   if (!on) return;

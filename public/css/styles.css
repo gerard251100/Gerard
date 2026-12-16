@@ -1717,3 +1717,101 @@ body.xmas-mode .product:hover { box-shadow: inset 0 0 0 1px rgba(198, 255, 61, 0
 .xm-on { color: var(--xm-lime); }
 .xmas-card [hidden] { display: none; }
 body.on-admin .xm-snow { display: none; }
+
+/* =================================================================
+   Navidad completa: verde pino, rojo terciopelo y dorado (sin negro)
+   ================================================================= */
+body.xmas-mode {
+  --bg: #0b3324; --bg-soft: #0f3d2b; --xm-panel: #0e3a29; --xm-deep: #072519;
+  --fg: #fff8ec; --muted: #bfd0bd; --line: rgba(255, 236, 200, 0.7); --line-soft: rgba(255, 236, 200, 0.2);
+  --gold: #e3c26b; --xm-gold: #e3c26b; --xm-red: #c8142f; --xm-red-deep: #7d0a1b;
+  --glass: rgba(255, 248, 236, 0.07); --glass-hover: rgba(255, 248, 236, 0.15); --glass-border: rgba(227, 194, 107, 0.45);
+  color: var(--fg);
+  background-color: var(--bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23fff3da' stroke-opacity='.07' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M40 22v24M28 34h24M31.5 25.5l17 17M48.5 25.5l-17 17'/%3E%3Cpath d='M130 100v18M121 109h18M123.6 102.6l12.8 12.8M136.4 102.6l-12.8 12.8'/%3E%3C/g%3E%3Cg fill='%23e3c26b' fill-opacity='.1'%3E%3Cpath d='M120 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M50 140l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(120% 70% at 50% 0%, #145a3c 0%, transparent 60%),
+    linear-gradient(180deg, #0d3d2a 0%, #0a2f21 55%, #072519 100%);
+  background-attachment: scroll, fixed, fixed;
+}
+
+/* Cabecera de terciopelo rojo con filete dorado */
+body.xmas-mode .topbar {
+  background: linear-gradient(180deg, #a3102a 0%, #7d0a1b 100%);
+  border-bottom: 1px solid var(--xm-gold);
+  box-shadow: 0 6px 24px rgba(7, 37, 25, 0.55);
+}
+body.xmas-mode .brand-name { color: #fff8ec; }
+body.xmas-mode .brand-tag { color: #f3dfae; }
+body.xmas-mode .brand-emblem { box-shadow: 0 0 0 2px var(--xm-gold); border-radius: 50%; }
+body.xmas-mode .nav a { color: #fff3da; }
+body.xmas-mode .nav a.active, body.xmas-mode .nav a:hover { color: #fff; border-color: var(--xm-gold); }
+body.xmas-mode .xm-lights { bottom: -10px; }
+@media (max-width: 720px) {
+  body.xmas-mode .nav, body.xmas-mode .nav.open { background: #7d0a1b; }
+}
+
+/* Barra de abajo (celular) y pie */
+body.xmas-mode .tabbar { background: rgba(7, 37, 25, 0.97); border-top: 1px solid var(--xm-gold); }
+body.xmas-mode .tab-item { color: #a9c3aa; }
+body.xmas-mode .tab-item.active { color: #fff8ec; }
+body.xmas-mode .tab-item.active svg { stroke: var(--xm-gold); }
+body.xmas-mode .footer { background: linear-gradient(180deg, transparent, rgba(125, 10, 27, 0.55)); }
+
+/* Pantallas de carga */
+body.xmas-mode .intro, body.xmas-mode .loader {
+  background: radial-gradient(circle at 50% 45%, #1a6b47 0%, #0b3324 55%, #072519 100%);
+}
+
+/* Tarjetas de perfume y paneles */
+body.xmas-mode .product { background: rgba(255, 248, 236, 0.035); border-color: rgba(227, 194, 107, 0.55); }
+body.xmas-mode .product-img { background: #0f3d2b; border-bottom-color: rgba(227, 194, 107, 0.35); }
+body.xmas-mode .grid { border-color: rgba(227, 194, 107, 0.55); }
+body.xmas-mode .product-brand { color: var(--xm-gold); }
+body.xmas-mode .card { background: rgba(7, 37, 25, 0.55); border-color: rgba(227, 194, 107, 0.45); }
+body.xmas-mode .modal-box { background: #0b3324; border-color: var(--xm-gold); }
+body.xmas-mode select option, body.xmas-mode .variant-pick select option { background: #0b3324; color: #fff8ec; }
+body.xmas-mode .pp-list { background: #0b3324; border-color: var(--xm-gold); }
+body.xmas-mode input, body.xmas-mode select, body.xmas-mode textarea { background-color: rgba(7, 37, 25, 0.6); }
+body.xmas-mode .combo-card { background: linear-gradient(160deg, #11462f, #0a2f21 60%); border-color: var(--xm-gold); }
+body.xmas-mode .combo-visual { background: #0f3d2b; }
+
+/* Inicio: portada y cinta */
+body.xmas-mode .hero, body.xmas-mode .brand-hero {
+  background: radial-gradient(90% 80% at 50% 10%, rgba(227, 194, 107, 0.16), transparent 60%), linear-gradient(160deg, #11462f, #0a2f21 70%);
+  border-color: var(--xm-gold);
+}
+body.xmas-mode .marquee { background: #7d0a1b; border-color: var(--xm-gold); color: #fff3da; }
+body.xmas-mode .marquee .dot { color: var(--xm-gold); }
+body.xmas-mode .feature { border-color: rgba(227, 194, 107, 0.45); }
+
+/* Botones: rojo con borde dorado */
+body.xmas-mode .btn.solid {
+  background: linear-gradient(180deg, #d7203b, #9e1028); color: #fff8ec; border-color: var(--xm-gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(125, 10, 27, 0.45);
+}
+body.xmas-mode .btn.solid:hover { background: linear-gradient(180deg, #e8304b, #b0142f); color: #fff; }
+body.xmas-mode .btn:not(.solid) { border-color: rgba(227, 194, 107, 0.55); }
+
+/* Pestañas y filtros */
+body.xmas-mode .line-tabs { border-color: rgba(227, 194, 107, 0.5); background: rgba(7, 37, 25, 0.5); }
+@media (max-width: 720px) {
+  body.xmas-mode .line-tabs { background: #0b3324; box-shadow: 0 0 0 10px #0b3324, 0 14px 18px -6px rgba(7, 37, 25, 0.9); }
+}
+body.xmas-mode .chip { border-color: rgba(227, 194, 107, 0.45); color: #fff3da; }
+body.xmas-mode .chip.active { background: #fff8ec; color: #0b3324; border-color: var(--xm-lime); }
+body.xmas-mode .old-price { color: #c9d6c7; }
+body.xmas-mode .deal-price, body.xmas-mode .bf-red { color: #ff5a6e; }
+
+/* Banner: ahora sobre el verde, en rojo terciopelo */
+body.xmas-mode .xmas-banner {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(227, 194, 107, 0.22), transparent 60%),
+    linear-gradient(160deg, #a3102a, #6d0a19 70%);
+  border-color: var(--xm-gold);
+}
+body.xmas-mode .xm-sub { color: #f6e6c8; }
+body.xmas-mode .xm-hl { color: var(--xm-lime); text-shadow: 0 0 18px rgba(198, 255, 61, 0.5), 0 2px 0 rgba(0, 0, 0, 0.25); }
+
+/* Nieve un poco más visible sobre el verde */
+body.xmas-mode .xm-snow span { box-shadow: 0 0 8px rgba(255, 255, 255, 0.9); }
