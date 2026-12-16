@@ -4145,10 +4145,15 @@ function applyXmas() {
   const bulbs = Array.from({ length: 22 }, (_, i) => `<i class="b-${colors[i % 3]}" style="--d:${((i * 0.37) % 2.4).toFixed(2)}s;--y:${(Math.sin(i * 1.3) * 3).toFixed(1)}px"></i>`).join('');
   $('#topbar')?.insertAdjacentHTML('beforeend', `<div class="xm-lights" id="xmLights" aria-hidden="true">${bulbs}</div>`);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const n = window.innerWidth < 720 ? 14 : 26;
+  // Nieve visible todo el tiempo: copos redondos de 3 tamaños (profundidad), cristales que giran y brillitos.
+  const n = window.innerWidth < 720 ? 34 : 60;
+  const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   const flakes = Array.from({ length: n }, (_, i) => {
-    const size = 3 + ((i * 7) % 5);
-    return `<span ${i % 3 === 0 ? 'class="gold"' : ''} style="left:${((i * 37) % 100)}%;width:${size}px;height:${size}px;--dur:${11 + ((i * 5) % 9)}s;--delay:-${(i * 1.7) % 14}s;--sway:${((i % 2 ? 1 : -1) * (12 + (i % 4) * 6))}px;opacity:${0.35 + ((i % 4) * 0.12)}"></span>`;
+    const r = rnd(i, 1);
+    const kind = i % 7 === 0 ? 'crystal' : i % 5 === 0 ? 'gold' : r < 0.35 ? 'far' : r < 0.8 ? 'mid' : 'near';
+    const size = { crystal: 14 + rnd(i, 2) * 8, gold: 4 + rnd(i, 2) * 2, far: 3 + rnd(i, 2) * 2, mid: 5 + rnd(i, 2) * 3, near: 8 + rnd(i, 2) * 4 }[kind];
+    const dur = { crystal: 14, gold: 12, far: 16, mid: 11, near: 8 }[kind] + rnd(i, 3) * 6;
+    return `<span class="${kind}" style="left:${(rnd(i, 4) * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--dur:${dur.toFixed(1)}s;--delay:-${(rnd(i, 5) * dur).toFixed(1)}s;--sway:${((rnd(i, 6) - 0.5) * 70).toFixed(0)}px;--spin:${rnd(i, 7) < 0.5 ? -1 : 1}"></span>`;
   }).join('');
   document.body.insertAdjacentHTML('beforeend', `<div class="xm-snow" id="xmSnow" aria-hidden="true">${flakes}</div>`);
 }
