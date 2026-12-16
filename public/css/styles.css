@@ -1950,3 +1950,35 @@ body.xmas-mode .xm-snow span.far, body.xmas-mode .xm-snow span.mid, body.xmas-mo
   .xm-bauble { --w: 44px; --l: calc(var(--len) * 0.45); }
   .xm-hero .xm-bauble { --w: 48px; }
 }
+
+/* =================================================================
+   Pantalla de carga navideña (solo con .xm-morph): la huella aparece
+   igual que siempre y luego se transforma en una esfera que cuelga.
+   ================================================================= */
+.load-orb.xm-morph { display: block; width: 100px; height: 134px; border-radius: 0; margin-top: -20px; }
+.load-orb.xm-morph::before { inset: 20px -34px -20px; }
+/* La huella: mismo tamaño y posición que el cuerpo de la esfera */
+.load-orb.xm-morph > img:first-child { position: absolute; left: 4px; top: 40px; width: 92px; height: 92px; animation: xlCurl 0.6s 0.95s cubic-bezier(.6,0,.4,1) forwards; }
+@keyframes xlCurl { to { transform: rotate(-40deg) scale(0.42); opacity: 0; } }
+/* Las líneas se curvan y cierran el círculo */
+.xl-lines { position: absolute; left: 4px; top: 40px; width: 92px; height: 92px; overflow: visible; pointer-events: none; }
+.xl-lines * { fill: none; stroke: #7d0618; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.xl-ring { stroke-width: 2.4; stroke-dasharray: 302; stroke-dashoffset: 302; transform-origin: 50% 50%; transform: rotate(-90deg); animation: xlRing 0.55s 0.95s cubic-bezier(.6,0,.3,1) forwards, xlFade 0.3s 1.6s forwards; }
+@keyframes xlRing { to { stroke-dashoffset: 0; } }
+.xl-arc { stroke-width: 1.8; opacity: 0; transform-origin: 50% 50%; animation: xlArc 0.6s 0.95s cubic-bezier(.5,0,.3,1) forwards; }
+.xl-arc.a2 { animation-delay: 1s; }
+.xl-arc.a3 { animation-delay: 1.05s; }
+@keyframes xlArc { 0% { opacity: 0.9; transform: rotate(0deg) scale(0.55); } 100% { opacity: 0; transform: rotate(220deg) scale(1.7); } }
+@keyframes xlFade { to { opacity: 0; } }
+/* La esfera: se rellena de rojo, cae la tapita y queda colgando */
+.xl-swing { position: absolute; inset: 0; transform-origin: 50px 0; animation: xlSwing 2.6s 2.05s ease-in-out infinite; }
+.xl-ball, .xl-cap { position: absolute; left: 0; top: 0; width: 100px; height: 134px; filter: none !important; opacity: 0; }
+.xl-ball { clip-path: inset(100% 0 0 0); animation: xlFill 0.55s 1.3s cubic-bezier(.3,0,.2,1) forwards; filter: drop-shadow(0 8px 14px rgba(40, 0, 10, 0.35)) !important; }
+@keyframes xlFill { 0% { opacity: 1; clip-path: inset(100% 0 0 0); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+.xl-cap { animation: xlCap 0.4s 1.7s cubic-bezier(.3,1.4,.5,1) forwards; }
+@keyframes xlCap { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.xl-thread { position: absolute; left: 49.5px; top: -18px; width: 1.5px; height: 40px; background: linear-gradient(rgba(90, 66, 16, 0), #8a6a1c 40%, #b8892e); transform-origin: 50% 0; transform: scaleY(0); animation: xlThread 0.3s 1.75s ease-out forwards; }
+@keyframes xlThread { to { transform: scaleY(1); } }
+@keyframes xlSwing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.load-orb .xl-ball, .load-orb .xl-cap { position: absolute; left: 0; top: 0; width: 100px; height: 134px; object-fit: fill; }
+body .load-orb img.xl-ball, body .load-orb img.xl-cap { opacity: 0; }

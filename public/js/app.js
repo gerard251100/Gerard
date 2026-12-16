@@ -2569,11 +2569,44 @@ window.addEventListener('scroll', () => {
 // Pantalla de carga: devuelve una función para cerrarla (se ve al menos 'min' ms).
 // Si hay varias cargas a la vez, la pantalla se cierra cuando termina la última.
 let loaderCount = 0;
+
+/* ---- Pantalla de carga navideña: la huella se transforma en una esfera ---- */
+// Se decide al instante (antes de que llegue la configuración) con lo último que se supo del tema.
+function xmasLoaderOn() {
+  if (ADMIN_APP) return false;
+  let st = { on: true, end: '2027-01-06T23:59' };
+  try { st = { ...st, ...(JSON.parse(localStorage.getItem('xmasLoader') || '{}')) }; } catch { /* sin almacenamiento */ }
+  return st.on !== false && Date.now() < new Date(`${st.end}:00-04:00`).getTime();
+}
+// Arma (una vez) las capas de la esfera y reinicia la animación cada vez que se muestra la carga.
+function armXmasLoader(orb) {
+  if (!orb) return;
+  if (!xmasLoaderOn()) { orb.classList.remove('xm-morph'); return; }
+  if (!orb.querySelector('.xl-swing')) {
+    orb.insertAdjacentHTML('beforeend', `
+      <svg class="xl-lines" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="xl-ring" cx="50" cy="50" r="48"/>
+        <path class="xl-arc a1" d="M50 22a28 28 0 0 1 28 28"/>
+        <path class="xl-arc a2" d="M50 78a28 28 0 0 1-28-28"/>
+        <path class="xl-arc a3" d="M27 35a28 28 0 0 1 46 0"/>
+      </svg>
+      <div class="xl-swing" aria-hidden="true">
+        <span class="xl-thread"></span>
+        <img class="xl-ball" src="/img/loader-sphere.png" alt="">
+        <img class="xl-cap" src="/img/loader-cap.png" alt="">
+      </div>`);
+  }
+  orb.classList.remove('xm-morph');
+  void orb.offsetWidth; // reinicia la animación
+  orb.classList.add('xm-morph');
+}
+
 function showLoader(textValue = 'Cargando…', min = 700) {
   const el = $('#loader');
   if (!el || reducedMotion) return async () => {};
   $('#loaderText').textContent = textValue;
   loaderCount++;
+  if (el.hidden) armXmasLoader($('.load-orb', el));
   el.hidden = false;
   requestAnimationFrame(() => el.classList.add('show'));
   const started = Date.now();
@@ -2607,6 +2640,9 @@ function loaderTextFor(route) {
   let seen = false;
   try { seen = sessionStorage.getItem('introSeen') === '1'; sessionStorage.setItem('introSeen', '1'); } catch { /* sin almacenamiento */ }
   if (seen || reducedMotion) { el.remove(); return; }
+  // En temporada, la entrada ya sale con el fondo navideño (se confirma al llegar la configuración).
+  if (xmasLoaderOn()) document.body.classList.add('xmas-mode');
+  armXmasLoader($('.load-orb', el));
   setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), 900); }, 2600);
 })();
 
@@ -4136,6 +4172,10 @@ function xmasBanner() {
 function applyXmas() {
   const on = xmasActive();
   document.body.classList.toggle('xmas-mode', on);
+  if (!ADMIN_APP) {
+    try { localStorage.setItem('xmasLoader', JSON.stringify({ on: settingsCache?.xmas !== '0', end: settingsCache?.xmas_end || '2027-01-06T23:59' })); } catch { /* sin almacenamiento */ }
+    if (!on) $$('.load-orb').forEach((o) => o.classList.remove('xm-morph'));
+  }
   // Color de la barra del celular (arriba) acorde al tema.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', on ? '#7d0a1b' : '#000000');
   $('#xmLights')?.remove();
