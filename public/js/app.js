@@ -336,6 +336,8 @@ async function router() {
   const soon = !ADMIN_APP && settingsCache?.coming_soon === '1' && !state.user && route !== '#/login';
   document.body.classList.toggle('soon-mode', soon);
   document.body.classList.toggle('on-admin', route.startsWith('#/admin')); // sin nieve mientras se trabaja en el panel
+  // El tema de Navidad es para la tienda: el panel y la pantalla de ingreso quedan como siempre.
+  if (xmasActive()) document.body.classList.toggle('xmas-mode', !route.startsWith('#/admin') && route !== '#/login');
   if (soon) { viewComingSoon(); return; }
   const view = route.startsWith('#/pedido/') ? () => viewTrack(route.slice('#/pedido/'.length))
     : route.startsWith('#/admin/') ? () => viewAdmin(route.slice('#/admin/'.length))
@@ -364,7 +366,7 @@ async function viewHome() {
     ? ['Black Distinto', '<span class="script">Tu fragancia, tu sello</span>', 'Perfumes originales', 'Descuentos especiales', 'Paga con QR', 'Santa Cruz']
     : ['Distinto SCZ', '<span class="script">Tu fragancia, tu sello</span>', 'Perfumes originales', 'Hombre', 'Mujer', 'Unisex', 'Santa Cruz'])
     .map((t) => (t.startsWith('<') ? t : `<span>${t}</span>`)).join('<span class="dot">◇</span>');
-  const hero = bf ? `
+  const hero = !bf && xmasActive() ? xmasHero() : bf ? `
     <section class="bf-hero">
       <div class="bf-glow" aria-hidden="true"></div>
       <div class="bf-hero-content">
@@ -437,6 +439,7 @@ async function viewHome() {
   const { perfumes, combos = [] } = await api('/api/catalog');
   rememberCatalog(perfumes);
   rememberCombos(combos);
+  fillXmasHero(perfumes);
   $('#homeCombos').innerHTML = combosSection(combos, { eyebrow: bfActive() ? 'Black Distinto' : 'Combos', title: 'Combos especiales', id: 'combos' });
   const deals = perfumes.filter((p) => p.discount_pct > 0 && !p.sold_out).sort((a, b) => b.discount_pct - a.discount_pct);
   if (deals.length) {
@@ -4070,24 +4073,61 @@ function xmasPhrase() {
 }
 const xmasMarkup = (t) => esc(t).replace(/\*(.+?)\*/g, '<em class="xm-hl">$1</em>');
 
-// Adorno navideño propio (esfera con brillo), torcido a propósito.
+// Esfera navideña realista (imagen renderizada propia), colgada un poco torcida a propósito.
 function xmasBauble(color, tilt, len) {
-  const fill = { lime: ['#d7ff5a', '#7fb800'], red: ['#ff4a5f', '#a3001b'], gold: ['#f6dd8f', '#b8892e'] }[color];
-  const id = `xb${color}${len}`;
-  return `<span class="xm-bauble" style="--tilt:${tilt}deg;--len:${len}px" aria-hidden="true">
-    <svg viewBox="0 0 40 52" width="34" height="44"><defs><radialGradient id="${id}" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="${fill[0]}"/><stop offset="1" stop-color="${fill[1]}"/></radialGradient></defs>
-      <rect x="15" y="2" width="10" height="7" rx="1.5" fill="#d9b45a"/><circle cx="20" cy="30" r="17" fill="url(#${id})"/>
-      <path d="M5 27c5 4 25 4 30 0" stroke="rgba(255,255,255,.55)" stroke-width="1.4" fill="none"/>
-      <ellipse cx="13" cy="22" rx="4" ry="6" fill="rgba(255,255,255,.35)" transform="rotate(25 13 22)"/></svg></span>`;
+  return `<span class="xm-bauble" style="--tilt:${tilt}deg;--len:${len}px" aria-hidden="true"><img src="/img/xmas-ball-${color}.png" alt="" decoding="async"></span>`;
+}
+
+
+// Moño de satén propio (para el arco de la portada).
+const XM_BOW = `<svg class="xm-arch-bow" viewBox="0 0 96 64" aria-hidden="true"><defs>
+  <linearGradient id="xbS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3293f"/><stop offset=".55" stop-color="#a80f26"/><stop offset="1" stop-color="#6e0817"/></linearGradient>
+  <linearGradient id="xbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#c99a45"/><stop offset="1" stop-color="#f3d98f"/></linearGradient></defs>
+  <path d="M48 24C34 2 6 2 8 19s27 16 40 8z" fill="url(#xbS)"/><path d="M48 24c14-22 42-22 40-5s-27 16-40 8z" fill="url(#xbS)"/>
+  <path d="M16 14c8-4 18 0 26 8M80 14c-8-4-18 0-26 8" stroke="#ff8494" stroke-opacity=".55" fill="none" stroke-width="2"/>
+  <path d="M43 28L30 62l9-4 6 6 4-34zM53 28l13 34-9-4-6 6-4-34z" fill="url(#xbS)"/><ellipse cx="48" cy="25" rx="8" ry="7" fill="url(#xbG)"/></svg>`;
+
+// Frase con lámina dorada; lo que va entre *asteriscos* sale en lima.
+const xmasFoilMarkup = (t) => String(t).split('*').map((part, i) => (!part ? '' : i % 2 ? `<em class="xm-hl">${esc(part)}</em>` : `<span class="xm-foil">${esc(part)}</span>`)).join('');
+
+// Portada de campaña navideña del inicio (el perfume se completa cuando llega el catálogo).
+function xmasHero() {
+  return `
+    <section class="xm-hero">
+      <div class="xm-hang">${xmasBauble('red', -12, 40)}${xmasBauble('gold', 8, 64)}${xmasBauble('ivory', -5, 22)}</div>
+      <div class="xm-hero-copy">
+        <div class="xm-hero-kicker">Edición Navidad</div>
+        <h1 class="xm-hero-title">${xmasFoilMarkup(xmasPhrase())}</h1>
+        <p>Perfumes originales para regalar (o para regalarte). Envíos a toda Bolivia.</p>
+        <div class="hero-actions">
+          <a class="btn solid" href="#/catalogo">Elegir mi regalo</a>
+          <a class="btn" href="#/catalogo?ofertas">Ver ofertas</a>
+        </div>
+      </div>
+      <div class="xm-hero-visual">
+        <div class="xm-arch">${XM_BOW}<div class="xm-arch-inner" id="xmHeroPick"><img src="/img/emblem.png" alt="" class="placeholder-emblem"></div></div>
+        <div class="xm-hero-cap" id="xmHeroCap"></div>
+      </div>
+    </section>`;
+}
+function fillXmasHero(perfumes) {
+  const box = $('#xmHeroPick');
+  if (!box) return;
+  const withImg = perfumes.filter((p) => p.image && !p.sold_out);
+  const pick = withImg.find((p) => p.bestseller) || [...withImg].sort((a, b) => (b.price || 0) - (a.price || 0))[0];
+  if (!pick) return;
+  box.innerHTML = `<img src="${esc(pick.image)}" alt="${esc(pick.name)}">`;
+  $('#xmHeroCap').innerHTML = `<div class="b">${esc(niceBrand(pick.brand))}</div><div class="n">${esc(pick.name)}</div>`;
 }
 
 function xmasBanner() {
   if (!xmasActive()) return '';
   return `
     <section class="xmas-banner" aria-label="Navidad en Distinto SCZ">
-      <div class="xm-hang">${xmasBauble('red', -14, 26)}${xmasBauble('gold', 9, 44)}${xmasBauble('lime', -6, 18)}</div>
+      <div class="xm-hang">${xmasBauble('red', -14, 26)}${xmasBauble('gold', 9, 44)}${xmasBauble('ivory', -6, 18)}</div>
       <div class="xm-kicker">Navidad traviesa · Distinto SCZ</div>
-      <h2 class="xm-title">${xmasMarkup(xmasPhrase())}</h2>
+      <h2 class="xm-title">${xmasFoilMarkup(xmasPhrase())}</h2>
+      <div class="xm-divider" aria-hidden="true"></div>
       <p class="xm-sub">Perfumes originales para regalar (o para regalarte) · Envíos a toda Bolivia</p>
     </section>`;
 }
@@ -4108,7 +4148,7 @@ function applyXmas() {
   const n = window.innerWidth < 720 ? 14 : 26;
   const flakes = Array.from({ length: n }, (_, i) => {
     const size = 3 + ((i * 7) % 5);
-    return `<span style="left:${((i * 37) % 100)}%;width:${size}px;height:${size}px;--dur:${11 + ((i * 5) % 9)}s;--delay:-${(i * 1.7) % 14}s;--sway:${((i % 2 ? 1 : -1) * (12 + (i % 4) * 6))}px;opacity:${0.35 + ((i % 4) * 0.12)}"></span>`;
+    return `<span ${i % 3 === 0 ? 'class="gold"' : ''} style="left:${((i * 37) % 100)}%;width:${size}px;height:${size}px;--dur:${11 + ((i * 5) % 9)}s;--delay:-${(i * 1.7) % 14}s;--sway:${((i % 2 ? 1 : -1) * (12 + (i % 4) * 6))}px;opacity:${0.35 + ((i % 4) * 0.12)}"></span>`;
   }).join('');
   document.body.insertAdjacentHTML('beforeend', `<div class="xm-snow" id="xmSnow" aria-hidden="true">${flakes}</div>`);
 }

@@ -1718,100 +1718,183 @@ body.xmas-mode .product:hover { box-shadow: inset 0 0 0 1px rgba(198, 255, 61, 0
 .xmas-card [hidden] { display: none; }
 body.on-admin .xm-snow { display: none; }
 
+
+
 /* =================================================================
-   Navidad completa: verde pino, rojo terciopelo y dorado (sin negro)
+   Navidad: TODO sobre el pelaje lima. Sin paneles ni bloques encima;
+   solo las fotos de los perfumes tapan el fondo. (diseño propio)
    ================================================================= */
 body.xmas-mode {
-  --bg: #0b3324; --bg-soft: #0f3d2b; --xm-panel: #0e3a29; --xm-deep: #072519;
-  --fg: #fff8ec; --muted: #bfd0bd; --line: rgba(255, 236, 200, 0.7); --line-soft: rgba(255, 236, 200, 0.2);
-  --gold: #e3c26b; --xm-gold: #e3c26b; --xm-red: #c8142f; --xm-red-deep: #7d0a1b;
-  --glass: rgba(255, 248, 236, 0.07); --glass-hover: rgba(255, 248, 236, 0.15); --glass-border: rgba(227, 194, 107, 0.45);
+  --fg: #12260a; --muted: #2f4a18;
+  --line: rgba(18, 38, 10, 0.55); --line-soft: rgba(18, 38, 10, 0.25);
+  --gold: #7a5a12; --xm-red: #a40d24; --xm-dark: #12260a; --xm-wine: #7d0618;
+  --glass: rgba(255, 255, 255, 0.18); --glass-hover: rgba(255, 255, 255, 0.3); --glass-border: rgba(18, 38, 10, 0.55); --glass-shadow: none;
   color: var(--fg);
-  background-color: var(--bg);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23fff3da' stroke-opacity='.07' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M40 22v24M28 34h24M31.5 25.5l17 17M48.5 25.5l-17 17'/%3E%3Cpath d='M130 100v18M121 109h18M123.6 102.6l12.8 12.8M136.4 102.6l-12.8 12.8'/%3E%3C/g%3E%3Cg fill='%23e3c26b' fill-opacity='.1'%3E%3Cpath d='M120 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M50 140l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(120% 70% at 50% 0%, #145a3c 0%, transparent 60%),
-    linear-gradient(180deg, #0d3d2a 0%, #0a2f21 55%, #072519 100%);
-  background-attachment: scroll, fixed, fixed;
+  background: #94c83c url('/img/xmas-fur.jpg') repeat 0 0 / 460px 460px;
 }
+@media (max-width: 720px) { body.xmas-mode { background-size: 340px 340px; } }
+/* Textos sobre el pelaje: oscuros con un halo claro suave para que se lean */
+body.xmas-mode .app, body.xmas-mode .footer { text-shadow: 0 1px 0 rgba(220, 255, 150, 0.55), 0 0 10px rgba(220, 255, 150, 0.45); }
+body.xmas-mode .product-img, body.xmas-mode .btn, body.xmas-mode .chip.active, body.xmas-mode .line-tab.active, body.xmas-mode .modal, body.xmas-mode .bf-badge, body.xmas-mode .best-badge { text-shadow: none; }
 
-/* Cabecera de terciopelo rojo con filete dorado */
-body.xmas-mode .topbar {
-  background: linear-gradient(180deg, #a3102a 0%, #7d0a1b 100%);
-  border-bottom: 1px solid var(--xm-gold);
-  box-shadow: 0 6px 24px rgba(7, 37, 25, 0.55);
-}
-body.xmas-mode .brand-name { color: #fff8ec; }
-body.xmas-mode .brand-tag { color: #f3dfae; }
-body.xmas-mode .brand-emblem { box-shadow: 0 0 0 2px var(--xm-gold); border-radius: 50%; }
-body.xmas-mode .nav a { color: #fff3da; }
-body.xmas-mode .nav a.active, body.xmas-mode .nav a:hover { color: #fff; border-color: var(--xm-gold); }
-body.xmas-mode .xm-lights { bottom: -10px; }
+/* Cabecera y barra de abajo: también pelaje (sin bloque de color) */
+body.xmas-mode .topbar { background: #94c83c url('/img/xmas-fur.jpg') repeat 0 0 / 340px 340px; border-bottom: 0; box-shadow: 0 6px 14px rgba(30, 60, 0, 0.35); padding-bottom: 1.35rem; }
+body.xmas-mode .brand-name { color: var(--xm-wine); text-shadow: 0 1px 0 rgba(230, 255, 170, 0.6); }
+body.xmas-mode .brand-tag { color: var(--xm-dark); }
+body.xmas-mode .brand-emblem { filter: brightness(0) saturate(100%); opacity: 0.85; }
+body.xmas-mode .nav a { color: var(--xm-dark); }
+body.xmas-mode .nav a.active, body.xmas-mode .nav a:hover { color: var(--xm-wine); border-color: var(--xm-wine); background: transparent; }
+body.xmas-mode .tabbar { background: #94c83c url('/img/xmas-fur.jpg') repeat 0 0 / 340px 340px; border-top: 0; box-shadow: 0 -6px 14px rgba(30, 60, 0, 0.35); }
+body.xmas-mode .tab-item { color: var(--xm-dark); }
+body.xmas-mode .tab-item.active { color: var(--xm-wine); font-weight: 600; }
+body.xmas-mode .tab-item.active svg { stroke: var(--xm-wine); stroke-width: 2; }
+body.xmas-mode .tab-badge { background: var(--xm-wine); color: #fff; }
 @media (max-width: 720px) {
-  body.xmas-mode .nav, body.xmas-mode .nav.open { background: #7d0a1b; }
+  body.xmas-mode .topbar { padding-bottom: 1.15rem; }
+  body.xmas-mode .nav, body.xmas-mode .nav.open { background: #94c83c url('/img/xmas-fur.jpg') 0 0 / 340px 340px; }
 }
-
-/* Barra de abajo (celular) y pie */
-body.xmas-mode .tabbar { background: rgba(7, 37, 25, 0.97); border-top: 1px solid var(--xm-gold); }
-body.xmas-mode .tab-item { color: #a9c3aa; }
-body.xmas-mode .tab-item.active { color: #fff8ec; }
-body.xmas-mode .tab-item.active svg { stroke: var(--xm-gold); }
-body.xmas-mode .footer { background: linear-gradient(180deg, transparent, rgba(125, 10, 27, 0.55)); }
-
-/* Pantallas de carga */
-body.xmas-mode .intro, body.xmas-mode .loader {
-  background: radial-gradient(circle at 50% 45%, #1a6b47 0%, #0b3324 55%, #072519 100%);
+/* Guirnalda de pino con lucecitas cálidas */
+body.xmas-mode .xm-lights {
+  bottom: -12px; height: 26px; padding: 0 1%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='26' viewBox='0 0 140 26'%3E%3Cg stroke-linecap='round'%3E%3Cpath d='M0 6 Q35 22 70 9 T140 6' fill='none' stroke='%23163d14' stroke-width='9'/%3E%3Cpath d='M0 6 Q35 22 70 9 T140 6' fill='none' stroke='%232a6324' stroke-width='5' stroke-dasharray='1.5 3.2'/%3E%3Cpath d='M0 6 Q35 22 70 9 T140 6' fill='none' stroke='%23468a3a' stroke-width='2.4' stroke-dasharray='1 4.5'/%3E%3C/g%3E%3Ccircle cx='22' cy='13' r='2.8' fill='%23b5122c'/%3E%3Ccircle cx='27' cy='15' r='2.1' fill='%23e3b850'/%3E%3Ccircle cx='96' cy='13' r='2.8' fill='%23b5122c'/%3E%3Ccircle cx='101' cy='11' r='2.1' fill='%23e3b850'/%3E%3C/svg%3E") repeat-x 0 0 / 140px 26px;
+  filter: drop-shadow(0 4px 5px rgba(20, 40, 0, 0.45));
 }
+body.xmas-mode .xm-lights i { width: 5px; height: 5px; border-radius: 50%; margin-top: calc(9px + var(--y)); background: #fff3c6; box-shadow: 0 0 6px 2px rgba(255, 230, 150, 0.95), 0 0 14px 4px rgba(255, 210, 100, 0.45); }
+body.xmas-mode .xm-lights i::before { display: none; }
 
-/* Tarjetas de perfume y paneles */
-body.xmas-mode .product { background: rgba(255, 248, 236, 0.035); border-color: rgba(227, 194, 107, 0.55); }
-body.xmas-mode .product-img { background: #0f3d2b; border-bottom-color: rgba(227, 194, 107, 0.35); }
-body.xmas-mode .grid { border-color: rgba(227, 194, 107, 0.55); }
-body.xmas-mode .product-brand { color: var(--xm-gold); }
-body.xmas-mode .card { background: rgba(7, 37, 25, 0.55); border-color: rgba(227, 194, 107, 0.45); }
-body.xmas-mode .modal-box { background: #0b3324; border-color: var(--xm-gold); }
-body.xmas-mode select option, body.xmas-mode .variant-pick select option { background: #0b3324; color: #fff8ec; }
-body.xmas-mode .pp-list { background: #0b3324; border-color: var(--xm-gold); }
-body.xmas-mode input, body.xmas-mode select, body.xmas-mode textarea { background-color: rgba(7, 37, 25, 0.6); }
-body.xmas-mode .combo-card { background: linear-gradient(160deg, #11462f, #0a2f21 60%); border-color: var(--xm-gold); }
-body.xmas-mode .combo-visual { background: #0f3d2b; }
+/* El contenido va directo sobre el pelaje */
+body.xmas-mode .app, body.xmas-mode .card, body.xmas-mode .feature, body.xmas-mode .marquee, body.xmas-mode .footer,
+body.xmas-mode .section-head, body.xmas-mode .brand-head, body.xmas-mode .line-tabs, body.xmas-mode .chip, body.xmas-mode .empty,
+body.xmas-mode .combo-card, body.xmas-mode .xmas-banner, body.xmas-mode .xm-hero { background: transparent; box-shadow: none; }
+body.xmas-mode .section-head { border-bottom: 2px solid rgba(125, 6, 24, 0.55); }
+body.xmas-mode .section-head h2 { color: var(--xm-wine); }
+body.xmas-mode .eyebrow { color: var(--xm-dark); font-weight: 600; }
+body.xmas-mode .brand-head { border-bottom: 1px solid rgba(18, 38, 10, 0.4); }
+body.xmas-mode .brand-head h3 { color: var(--xm-wine); }
+body.xmas-mode .muted, body.xmas-mode .small.muted, body.xmas-mode .brand-head .muted { color: var(--muted); }
+body.xmas-mode .card { border: 1px solid rgba(18, 38, 10, 0.4); }
+body.xmas-mode .feature { border-color: rgba(18, 38, 10, 0.35); }
+body.xmas-mode .feature .num { color: var(--xm-wine); }
+body.xmas-mode .marquee { border-color: rgba(18, 38, 10, 0.4); color: var(--xm-dark); }
+body.xmas-mode .marquee .dot { color: var(--xm-wine); }
+body.xmas-mode .footer .line { background: rgba(18, 38, 10, 0.4); }
+body.xmas-mode .footer, body.xmas-mode .footer a { color: var(--xm-dark); }
+body.xmas-mode .footer-name { color: var(--xm-wine); }
+body.xmas-mode .footer-emblem { filter: brightness(0); opacity: 0.7; }
+body.xmas-mode .brand-bar-label { color: var(--xm-dark); }
+body.xmas-mode .catalog-note { color: var(--xm-dark); }
 
-/* Inicio: portada y cinta */
-body.xmas-mode .hero, body.xmas-mode .brand-hero {
-  background: radial-gradient(90% 80% at 50% 10%, rgba(227, 194, 107, 0.16), transparent 60%), linear-gradient(160deg, #11462f, #0a2f21 70%);
-  border-color: var(--xm-gold);
+/* Pestañas, filtros y buscador: solo contorno */
+body.xmas-mode .line-tabs { border: 1.5px solid rgba(18, 38, 10, 0.55); }
+@media (max-width: 720px) { body.xmas-mode .line-tabs { background: #94c83c url('/img/xmas-fur.jpg') 0 0 / 340px 340px; background-attachment: fixed; } }
+body.xmas-mode .line-tab { color: var(--xm-dark); }
+body.xmas-mode .line-tab.active { background: var(--xm-wine); color: #fff; box-shadow: 0 6px 14px rgba(60, 0, 10, 0.3); }
+body.xmas-mode .line-count { opacity: 0.75; }
+body.xmas-mode .chip { border: 1.5px solid rgba(18, 38, 10, 0.5); color: var(--xm-dark); }
+body.xmas-mode .chip.active { background: var(--xm-wine); border-color: var(--xm-wine); color: #fff; }
+body.xmas-mode input, body.xmas-mode select, body.xmas-mode textarea { background-color: rgba(255, 255, 255, 0.22); border: 1.5px solid rgba(18, 38, 10, 0.5); color: var(--xm-dark); }
+body.xmas-mode input::placeholder, body.xmas-mode textarea::placeholder { color: #3d5a22; }
+body.xmas-mode select option, body.xmas-mode .variant-pick select option { background: #fff; color: #12260a; }
+body.xmas-mode .variant-pick select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2312260a' stroke-width='1.6'/%3E%3C/svg%3E"); }
+body.xmas-mode .variant-label { color: var(--muted); }
+body.xmas-mode .qty { background: transparent; border-color: rgba(18, 38, 10, 0.5); }
+body.xmas-mode .qty button, body.xmas-mode .qty input { color: var(--xm-dark); background: transparent; }
+
+/* Tarjetas de perfume: sin fondo; la foto con marco y moño, el texto sobre el pelaje */
+body.xmas-mode .grid { border: 0; gap: 22px 16px; }
+body.xmas-mode .product { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+body.xmas-mode .product:hover { background: transparent; }
+body.xmas-mode .product-img { border: 2px solid rgba(125, 6, 24, 0.85); border-radius: 16px; overflow: hidden; background: #f3f0e6; box-shadow: 0 10px 22px rgba(30, 60, 0, 0.4); transition: transform 0.35s cubic-bezier(.2,.8,.2,1); }
+body.xmas-mode .product:hover .product-img { transform: translateY(-4px); }
+body.xmas-mode .product-img img.placeholder-emblem { filter: brightness(0); opacity: 0.35; }
+body.xmas-mode .product-body { padding: 0.8rem 0.2rem 0; }
+body.xmas-mode .product .product-img::after {
+  width: 54px; height: 36px; margin-left: -27px; top: -2px; transform: rotate(-7deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e0283f'/%3E%3Cstop offset='.55' stop-color='%23a80f26'/%3E%3Cstop offset='1' stop-color='%236e0817'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff0b8'/%3E%3Cstop offset='.5' stop-color='%23c99a45'/%3E%3Cstop offset='1' stop-color='%23f3d98f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M27 13C19 1 4 1 5 10.5S20 20 27 15z' fill='url(%23s)'/%3E%3Cpath d='M27 13c8-12 23-12 22-2.5S34 20 27 15z' fill='url(%23s)'/%3E%3Cpath d='M10 8c4-2 10 0 14 5M44 8c-4-2-10 0-14 5' stroke='%23ff7486' stroke-opacity='.6' fill='none' stroke-width='1.2'/%3E%3Cpath d='M24.5 15L17 34l5-2.5L25 35l2-19zM29.5 15L37 34l-5-2.5L29 35l-2-19z' fill='url(%23s)'/%3E%3Ccircle cx='27' cy='14' r='4.2' fill='url(%23g)'/%3E%3C/svg%3E");
 }
-body.xmas-mode .marquee { background: #7d0a1b; border-color: var(--xm-gold); color: #fff3da; }
-body.xmas-mode .marquee .dot { color: var(--xm-gold); }
-body.xmas-mode .feature { border-color: rgba(227, 194, 107, 0.45); }
+body.xmas-mode .product:nth-child(even) .product-img::after { transform: rotate(6deg); }
+body.xmas-mode .product::before { display: none; }
+body.xmas-mode .product-brand { color: var(--xm-dark); font-weight: 600; }
+body.xmas-mode .product-name { color: var(--xm-wine); }
+body.xmas-mode .product-meta, body.xmas-mode .product-desc { color: var(--muted); }
+body.xmas-mode .product-price { color: var(--xm-dark); font-weight: 600; }
+body.xmas-mode .deal-price, body.xmas-mode .bf-red { color: var(--xm-wine); }
+body.xmas-mode .old-price { color: var(--muted); text-decoration-color: var(--xm-wine); }
+body.xmas-mode .decant-tag { border-color: var(--xm-wine); color: var(--xm-wine); }
+body.xmas-mode .best-badge { background: var(--xm-wine); color: #fff; border: 0; }
+body.xmas-mode .combo-card { border: 2px solid rgba(125, 6, 24, 0.7); }
+body.xmas-mode .combo-kind { color: var(--xm-dark); }
+body.xmas-mode .combo-opts li { border-color: rgba(18, 38, 10, 0.4); color: var(--xm-dark); }
 
-/* Botones: rojo con borde dorado */
-body.xmas-mode .btn.solid {
-  background: linear-gradient(180deg, #d7203b, #9e1028); color: #fff8ec; border-color: var(--xm-gold);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(125, 10, 27, 0.45);
+/* Botones: rojo vino (el único color sólido, para que se vea dónde tocar) */
+body.xmas-mode .btn.solid { background: linear-gradient(180deg, #b8122c, #7d0618); color: #fff; border: 1px solid #5e0412; box-shadow: 0 8px 18px rgba(60, 0, 10, 0.35); }
+body.xmas-mode .btn.solid:hover { background: linear-gradient(180deg, #cc1a35, #8f0a1f); color: #fff; }
+body.xmas-mode .btn:not(.solid) { background: transparent; border: 1.5px solid rgba(18, 38, 10, 0.6); color: var(--xm-dark); }
+
+/* Portada del inicio y banner del catálogo: texto directo sobre el pelaje */
+.xm-hero { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2rem; align-items: center; padding: clamp(1.5rem, 4vw, 3rem) 0; margin-bottom: 1rem; }
+.xm-hero-kicker { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.36em; text-transform: uppercase; color: var(--xm-dark); margin-bottom: 0.8rem; }
+.xm-hero-kicker::before, .xm-hero-kicker::after { content: ''; width: 26px; height: 1.5px; background: var(--xm-dark); }
+.xm-hero-title, body.xmas-mode .xm-title { font-family: var(--serif); font-weight: 600; font-size: clamp(2.4rem, 7vw, 4.4rem); line-height: 1.04; margin: 0 0 0.8rem; color: var(--xm-wine); }
+body.xmas-mode .xm-title { font-size: clamp(1.9rem, 6vw, 3.2rem); }
+.xm-hero-title .xm-foil, body.xmas-mode .xm-title .xm-foil { background: none; color: var(--xm-wine); animation: none; -webkit-background-clip: initial; background-clip: initial; }
+.xm-hero-title .xm-hl, body.xmas-mode .xm-title .xm-hl {
+  display: inline-block; font-family: var(--script); font-style: italic; color: #fff; background: none; transform: rotate(-3deg);
+  text-shadow: 0 2px 0 #7d0618, 0 0 2px #7d0618, 0 4px 14px rgba(60, 0, 10, 0.45); filter: none;
 }
-body.xmas-mode .btn.solid:hover { background: linear-gradient(180deg, #e8304b, #b0142f); color: #fff; }
-body.xmas-mode .btn:not(.solid) { border-color: rgba(227, 194, 107, 0.55); }
+.xm-hero p, body.xmas-mode .xm-sub { color: var(--xm-dark); max-width: 32ch; font-size: 1.05rem; }
+body.xmas-mode .xm-sub { margin: 0 auto; }
+body.xmas-mode .xm-kicker { color: var(--xm-dark); font-weight: 600; }
+.xm-hero .hero-actions { margin-top: 1.4rem; }
+.xm-hero-visual { position: relative; display: grid; justify-items: center; }
+.xm-arch { position: relative; width: min(100%, 320px); aspect-ratio: 3 / 4; border-radius: 999px 999px 24px 24px; padding: 6px; background: linear-gradient(160deg, #f6dc8e, #b8892e 40%, #f3d98f 70%, #9a6f22); box-shadow: 0 22px 44px rgba(30, 60, 0, 0.45); }
+.xm-arch-inner { position: relative; width: 100%; height: 100%; border-radius: 999px 999px 18px 18px; overflow: hidden; background: #f3f0e6; display: grid; place-items: center; }
+.xm-arch-inner img { width: 100%; height: 100%; object-fit: cover; }
+.xm-arch-inner img.placeholder-emblem { width: 50%; height: auto; object-fit: contain; filter: brightness(0); opacity: 0.35; }
+.xm-arch-bow { position: absolute; left: 50%; top: -30px; width: 96px; height: 64px; margin-left: -48px; z-index: 2; filter: drop-shadow(0 6px 8px rgba(30, 30, 0, 0.45)); transform: rotate(-6deg); }
+.xm-hero-cap { margin-top: 0.9rem; text-align: center; }
+.xm-hero-cap .b { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--xm-dark); }
+.xm-hero-cap .n { font-family: var(--serif); font-size: 1.25rem; color: var(--xm-wine); }
+.xm-hero .xm-hang { position: absolute; inset: 0 0 auto 0; }
+.xm-hero .xm-bauble:nth-child(1) { left: auto; right: 4%; }
+.xm-hero .xm-bauble:nth-child(2) { right: auto; left: 50%; }
+.xm-hero .xm-bauble:nth-child(3) { left: auto; right: 22%; display: block; }
+body.xmas-mode .xmas-banner { border: 0; padding-left: 0.5rem; padding-right: 0.5rem; }
+body.xmas-mode .xmas-banner::after { display: none; }
+.xm-divider { width: 140px; height: 14px; margin: 0.3rem auto 0.8rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='14' viewBox='0 0 140 14'%3E%3Cpath d='M70 1l2.2 4.8L77 7l-4.8 1.2L70 13l-2.2-4.8L63 7l4.8-1.2z' fill='%237d0618'/%3E%3Cpath d='M4 7h52M84 7h52' stroke='%2312260a' stroke-width='1' stroke-opacity='.7'/%3E%3C/svg%3E") no-repeat center / contain; position: relative; }
 
-/* Pestañas y filtros */
-body.xmas-mode .line-tabs { border-color: rgba(227, 194, 107, 0.5); background: rgba(7, 37, 25, 0.5); }
+/* Ventanas emergentes: se mantienen legibles (no son el fondo) */
+body.xmas-mode .modal-box { background: #fffaf0; color: #2b1d12; text-shadow: none; }
+body.xmas-mode .pp-list { background: #fffdf8; text-shadow: none; }
+body.xmas-mode .pp-opt { color: #2b1d12; }
+body.xmas-mode .intro, body.xmas-mode .loader { background: #94c83c url('/img/xmas-fur.jpg') 0 0 / 340px 340px; }
+body.xmas-mode .intro-name, body.xmas-mode .loader-text { color: var(--xm-wine); }
+body.xmas-mode .intro-tag { color: var(--xm-dark); }
+body.xmas-mode .load-orb img { filter: brightness(0); opacity: 0.8; }
+
+/* Esferas realistas (imágenes propias) */
+.xm-bauble img { display: block; position: relative; left: 50%; width: 46px; height: auto; margin-top: var(--len); margin-left: -23px; filter: drop-shadow(0 8px 10px rgba(30, 40, 0, 0.4)); }
+.xm-hero .xm-bauble img { width: 58px; margin-left: -29px; }
+body.xmas-mode .xm-bauble::before { background: linear-gradient(#5a4210, rgba(90, 66, 16, 0.6)); }
+body:not(.xmas-mode) .xm-lights, body:not(.xmas-mode) .xm-snow { display: none; }
+body.xmas-mode .xm-snow span { box-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(30, 60, 0, 0.4); }
+body.xmas-mode .xm-snow span.gold { background: radial-gradient(circle, #fff6d0 0 35%, rgba(232, 201, 126, 0.7) 55%, transparent 72%); box-shadow: 0 0 10px rgba(255, 215, 120, 0.95); animation: xmFall var(--dur) linear infinite, xmTwinkle 1.8s ease-in-out infinite; animation-delay: var(--delay), var(--delay); }
+
 @media (max-width: 720px) {
-  body.xmas-mode .line-tabs { background: #0b3324; box-shadow: 0 0 0 10px #0b3324, 0 14px 18px -6px rgba(7, 37, 25, 0.9); }
+  body.xmas-mode .chips { margin-right: 0; padding-right: 0; }
+  .xm-hero { grid-template-columns: 1fr; text-align: center; gap: 0.8rem; padding: 1.4rem 0 1rem; }
+  .xm-hero p { margin: 0 auto; font-size: 0.98rem; }
+  .xm-hero .hero-actions { justify-content: center; margin-top: 1rem; }
+  .xm-hero-visual { order: -1; margin-top: 1.6rem; }
+  .xm-arch { width: 50%; }
+  .xm-arch-bow { width: 64px; height: 43px; margin-left: -32px; top: -20px; }
+  .xm-hero-cap { margin-top: 0.5rem; }
+  .xm-hero-cap .n { font-size: 1.05rem; }
+  .xm-hero-title { font-size: 2.4rem; margin-bottom: 0.5rem; }
+  .xm-hero .xm-bauble:nth-child(2) { display: none; }
+  .xm-bauble img { width: 44px; margin-left: -22px; margin-top: calc(var(--len) * 0.45); }
+  .xm-hero .xm-bauble img { width: 48px; margin-left: -24px; }
+  body.xmas-mode .xmas-banner { padding-top: 4.4rem; }
 }
-body.xmas-mode .chip { border-color: rgba(227, 194, 107, 0.45); color: #fff3da; }
-body.xmas-mode .chip.active { background: #fff8ec; color: #0b3324; border-color: var(--xm-lime); }
-body.xmas-mode .old-price { color: #c9d6c7; }
-body.xmas-mode .deal-price, body.xmas-mode .bf-red { color: #ff5a6e; }
-
-/* Banner: ahora sobre el verde, en rojo terciopelo */
-body.xmas-mode .xmas-banner {
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(227, 194, 107, 0.22), transparent 60%),
-    linear-gradient(160deg, #a3102a, #6d0a19 70%);
-  border-color: var(--xm-gold);
-}
-body.xmas-mode .xm-sub { color: #f6e6c8; }
-body.xmas-mode .xm-hl { color: var(--xm-lime); text-shadow: 0 0 18px rgba(198, 255, 61, 0.5), 0 2px 0 rgba(0, 0, 0, 0.25); }
-
-/* Nieve un poco más visible sobre el verde */
-body.xmas-mode .xm-snow span { box-shadow: 0 0 8px rgba(255, 255, 255, 0.9); }
+body.xmas-mode .xm-title { margin: 0 auto 0.6rem; }
+body.xmas-mode .chip.active, body.xmas-mode .chip:focus { box-shadow: none; }
