@@ -1982,3 +1982,4 @@ body.xmas-mode .xm-snow span.far, body.xmas-mode .xm-snow span.mid, body.xmas-mo
 @keyframes xlSwing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 .load-orb .xl-ball, .load-orb .xl-cap { position: absolute; left: 0; top: 0; width: 100px; height: 134px; object-fit: fill; }
 body .load-orb img.xl-ball, body .load-orb img.xl-cap { opacity: 0; }
+body .load-orb img.xl-ball { filter: none !important; }
