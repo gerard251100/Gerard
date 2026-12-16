@@ -1526,6 +1526,57 @@ route('DELETE', '/api/admin/writeoffs/:id', async (ctx) => {
   return { ok: true };
 });
 
+// ---- Actualizar precios desde un archivo (lista de un proveedor) ----
+// Cada línea: { id, brand, name, cost?, suggested_price? }. Solo cambia el precio de compra y el de venta.
+// Si la marca o el nombre no coinciden con el perfume de ese id, la línea se salta (por seguridad).
+const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function priceChanges(body) {
+  const list = Array.isArray(body.items) ? body.items.slice(0, 1000) : [];
+  if (!list.length) throw new HttpError(400, 'El archivo no tiene perfumes');
+  const keep = body.discount_mode !== 'remove';
+  const get = db.prepare('SELECT id, name, brand, size_ml, cost, suggested_price, discount_bs FROM perfumes WHERE id = ?');
+  const rows = [];
+  const skipped = [];
+  for (const it of list) {
+    const p = get.get(Number(it.id));
+    if (!p) { skipped.push({ name: `${it.brand || ''} ${it.name || ''}`.trim(), reason: 'Ya no está en el catálogo' }); continue; }
+    if (!sameText(p.name, it.name) || !sameText(p.brand, it.brand)) {
+      skipped.push({ name: `${it.brand || ''} ${it.name || ''}`.trim(), reason: `No coincide con el perfume #${p.id} (${p.brand} ${p.name})` });
+      continue;
+    }
+    const cost = it.cost === undefined || it.cost === null || it.cost === '' ? p.cost : money(it.cost);
+    const price = it.suggested_price === undefined || it.suggested_price === null || it.suggested_price === '' ? p.suggested_price : money(it.suggested_price);
+    if (!(price > 0) || cost < 0) { skipped.push({ name: `${p.brand} ${p.name}`, reason: 'Precio inválido' }); continue; }
+    let discount = keep ? (p.discount_bs || 0) : 0;
+    let note = '';
+    if (discount >= price) { discount = 0; note = 'El descuento era mayor que el precio nuevo: se quita'; }
+    if (cost === p.cost && price === p.suggested_price && discount === (p.discount_bs || 0)) continue; // sin cambios
+    rows.push({ id: p.id, brand: p.brand, name: p.name, size_ml: p.size_ml,
+      old_cost: p.cost, new_cost: cost, old_price: p.suggested_price, new_price: price,
+      old_discount: p.discount_bs || 0, new_discount: discount, note });
+  }
+  return { rows, skipped };
+}
+
+route('POST', '/api/admin/prices/preview', async (ctx) => {
+  requireAdmin(ctx);
+  return priceChanges(ctx.body);
+});
+
+route('POST', '/api/admin/prices/apply', async (ctx) => {
+  requireAdminPassword(ctx);
+  const { rows, skipped } = priceChanges(ctx.body);
+  if (!rows.length) throw new HttpError(400, 'No hay cambios para guardar');
+  const source = text(ctx.body.source, 120) || 'archivo';
+  transaction(() => {
+    const upd = db.prepare('UPDATE perfumes SET cost = ?, suggested_price = ?, discount_bs = ? WHERE id = ?');
+    for (const r of rows) upd.run(r.new_cost, r.new_price, r.new_discount, r.id);
+    logActivity('precios', `Precios actualizados desde ${source}: ${rows.length} perfumes. ` +
+      rows.map((r) => `${r.brand} ${r.name}: compra ${r.old_cost ?? '—'}→${r.new_cost ?? '—'}, venta ${r.old_price}→${r.new_price}${r.old_discount !== r.new_discount ? `, descuento ${r.old_discount}→${r.new_discount}` : ''}`).join(' · '));
+  });
+  return { updated: rows.length, skipped };
+});
+
 // Historial completo de ventas fuera de la página (por fechas y búsqueda), agrupado por venta.
 route('GET', '/api/admin/manual-sales', async (ctx) => {
   requireAdmin(ctx);

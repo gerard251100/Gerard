@@ -1983,3 +1983,14 @@ body.xmas-mode .xm-snow span.far, body.xmas-mode .xm-snow span.mid, body.xmas-mo
 .load-orb .xl-ball, .load-orb .xl-cap { position: absolute; left: 0; top: 0; width: 100px; height: 134px; object-fit: fill; }
 body .load-orb img.xl-ball, body .load-orb img.xl-cap { opacity: 0; }
 body .load-orb img.xl-ball { filter: none !important; }
+
+/* ---- Panel: actualizar precios desde archivo ---- */
+.pi-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.pi-sum div { border: 1px solid var(--line-soft); border-radius: 12px; padding: 0.6rem; text-align: center; }
+.pi-sum strong { display: block; font-size: 1.4rem; }
+.pi-sum span { font-size: 0.7rem; color: var(--muted); }
+.pi-disc { display: grid; gap: 0.3rem; margin: 0.6rem 0; padding: 0.7rem; border: 1px dashed var(--line-soft); border-radius: 12px; }
+.pi-table { max-height: 50vh; overflow: auto; }
+.pi-down { color: var(--bad); }
+.pi-up { color: var(--ok); }
+@media (max-width: 720px) { .pi-sum { grid-template-columns: repeat(2, 1fr); } }

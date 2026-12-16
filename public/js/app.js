@@ -1461,7 +1461,10 @@ async function adminPerfumes(body) {
   body.innerHTML = `
     <div class="section-head" style="margin-top:0">
       <h2>Catálogo</h2>
-      <button class="btn solid" id="newPerfume">+ Agregar perfume</button>
+      <div class="btn-row">
+        <button class="btn" id="importPrices">⇪ Actualizar precios desde archivo</button>
+        <button class="btn solid" id="newPerfume">+ Agregar perfume</button>
+      </div>
     </div>
     ${brandLinesCard(perfumes)}
     ${perfumes.length ? `
@@ -1499,6 +1502,7 @@ async function adminPerfumes(body) {
       </table></div>`
       : '<div class="empty">Aún no hay perfumes. Agrega el primero para armar tu catálogo.</div>'}`;
   $('#newPerfume').addEventListener('click', () => perfumeForm());
+  $('#importPrices').addEventListener('click', priceImport);
   bindBrandLines(body, perfumes);
   // Buscador: filtra las filas mientras escribes.
   const search = $('#catSearch', body);
@@ -4240,6 +4244,71 @@ function bindXmasCard(root) {
       viewAdmin('resumen');
     });
   });
+}
+
+
+/* ---- Panel: actualizar precios de compra y venta desde un archivo ---- */
+function priceImport() {
+  const root = openModal(`
+    <div class="eyebrow">Precios</div>
+    <h3>Actualizar precios desde archivo</h3>
+    <p class="small muted">Elige el archivo de precios (.json) que te preparamos. Vas a ver <strong>cada cambio</strong> antes de guardar.
+      Solo cambia el <strong>precio de compra</strong> y el <strong>precio de venta</strong>: no toca el stock, las fotos ni los textos.</p>
+    <label class="btn">Elegir archivo<input type="file" id="pi-file" accept=".json,application/json" hidden></label>
+    <div id="pi-body" style="margin-top:1rem"></div>`);
+  $('#pi-file', root).addEventListener('change', (e) => withBusy(null, async () => {
+    const f = e.target.files[0];
+    if (!f) return;
+    let data;
+    try { data = JSON.parse(await f.text()); } catch { throw new Error('Ese archivo no es una lista de precios válida'); }
+    const items = Array.isArray(data) ? data : data.items;
+    const source = data.source || f.name;
+    const box = $('#pi-body', root);
+    const draw = async (mode) => {
+      const { rows, skipped } = await api('/api/admin/prices/preview', { method: 'POST', body: { items, discount_mode: mode } });
+      const up = rows.filter((r) => r.new_price > r.old_price).length;
+      const down = rows.filter((r) => r.new_price < r.old_price).length;
+      const disc = rows.filter((r) => r.old_discount > 0).length;
+      box.innerHTML = `
+        <div class="pi-sum">
+          <div><strong>${rows.length}</strong><span>perfumes cambian</span></div>
+          <div><strong>${up}</strong><span>suben de precio</span></div>
+          <div><strong>${down}</strong><span>bajan de precio</span></div>
+          <div><strong>${skipped.length}</strong><span>se saltan</span></div>
+        </div>
+        <div class="small muted" style="margin:0.4rem 0">Archivo: ${esc(source)}</div>
+        ${disc ? `<div class="pi-disc"><span class="small"><strong>${disc}</strong> de estos perfumes tienen descuento (oferta) hoy:</span>
+          <label class="checkbox"><input type="radio" name="pi-mode" value="keep" ${mode === 'keep' ? 'checked' : ''}> Dejar el mismo descuento en Bs</label>
+          <label class="checkbox"><input type="radio" name="pi-mode" value="remove" ${mode === 'remove' ? 'checked' : ''}> Quitar los descuentos</label></div>` : ''}
+        <div class="table-wrap pi-table"><table class="stack">
+          <thead><tr><th>Perfume</th><th class="num">Compra</th><th class="num">Venta (página)</th><th class="num">Descuento</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr>
+            <td class="cell-title"><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.brand || '')}${r.size_ml ? ` · ${r.size_ml} ml` : ''}</div>${r.note ? `<div class="small" style="color:var(--warn)">${esc(r.note)}</div>` : ''}</td>
+            <td class="num" data-label="Compra">${r.old_cost == null ? '—' : money(r.old_cost)} → <strong>${r.new_cost == null ? '—' : money(r.new_cost)}</strong></td>
+            <td class="num" data-label="Venta">${money(r.old_price)} → <strong class="${r.new_price < r.old_price ? 'pi-down' : r.new_price > r.old_price ? 'pi-up' : ''}">${money(r.new_price)}</strong></td>
+            <td class="num" data-label="Descuento">${r.old_discount || r.new_discount ? `${money(r.old_discount)} → <strong>${money(r.new_discount)}</strong>` : '—'}</td>
+          </tr>`).join('')}</tbody></table></div>
+        ${skipped.length ? `<details class="small"><summary>${skipped.length} líneas que se saltan</summary><ul>${skipped.map((s) => `<li>${esc(s.name)}: ${esc(s.reason)}</li>`).join('')}</ul></details>` : ''}
+        <div class="btn-row" style="margin-top:1rem">
+          <button class="btn solid" id="pi-apply" ${rows.length ? '' : 'disabled'}>Confirmar y guardar ${rows.length} cambios</button>
+          <button class="btn ghost" id="pi-cancel">Cancelar</button>
+        </div>`;
+      $$('input[name="pi-mode"]', box).forEach((r) => r.addEventListener('change', () => withBusy(null, () => draw(r.value))));
+      $('#pi-cancel', box).addEventListener('click', closeModal);
+      $('#pi-apply', box)?.addEventListener('click', () => confirmWithPassword({
+        title: `Guardar ${rows.length} precios nuevos`,
+        message: `Se actualizan el precio de compra y el de venta de ${rows.length} perfumes${mode === 'remove' ? ' y se quitan sus descuentos' : ''}. Queda anotado en el registro de movimientos.`,
+        button: 'Guardar precios',
+        action: async (password) => {
+          const res = await api('/api/admin/prices/apply', { method: 'POST', body: { items, discount_mode: mode, password, source } });
+          closeModal();
+          toast(`Listo: ${res.updated} precios actualizados`);
+          reloadCatalog();
+        },
+      }));
+    };
+    await draw('keep');
+  }));
 }
 
 function viewComingSoon() {
