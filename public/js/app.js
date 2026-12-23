@@ -418,12 +418,21 @@ async function viewHome() {
       </div>
       <div id="dealsGrid"></div>
     </section>
-    <section class="section bestsellers" id="bestsellers" hidden>
+    <section class="section bestsellers ${xmasActive() ? 'gift-section' : ''}" id="bestsellers" hidden>
       <div class="section-head">
-        <div><div class="eyebrow">Top ventas</div><h2>Los más vendidos</h2></div>
+        ${xmasActive()
+          ? '<div><div class="eyebrow">🎁 Navidad</div><h2>El mejor regalo para esta Navidad</h2></div>'
+          : '<div><div class="eyebrow">Top ventas</div><h2>Los más vendidos</h2></div>'}
         <a class="btn sm" href="#/catalogo">Ver catálogo</a>
       </div>
       <div id="bestGrid"></div>
+    </section>
+    <section class="section new-arrivals" id="newArrivals" hidden>
+      <div class="section-head">
+        <div><div class="eyebrow">Recién llegados</div><h2>Lo nuevo</h2></div>
+        <a class="btn sm" href="#/catalogo?nuevo">Ver todo</a>
+      </div>
+      <div id="newGrid"></div>
     </section>
     <div class="features">
       <div class="feature"><div class="num">01</div><h3>Elige</h3><p class="muted small">Explora el catálogo y agrega tus perfumes favoritos al carrito.</p></div>
@@ -446,7 +455,15 @@ async function viewHome() {
     $('#deals').hidden = false;
     $('#dealsGrid').innerHTML = `<div class="grid best-grid">${deals.slice(0, 8).map((p) => productCard(p, { mode })).join('')}</div>`;
   }
-  const best = perfumes.filter((p) => p.bestseller);
+  // En Navidad (hasta el 6 de enero) la sección muestra "El mejor regalo"; si aún no se eligió
+  // ninguno, se usan los más vendidos para que no quede vacía.
+  const gifts = xmasActive() ? perfumes.filter((p) => p.gift) : [];
+  const best = gifts.length ? gifts : perfumes.filter((p) => p.bestseller);
+  const fresh = perfumes.filter((p) => p.new_rank).sort((a, b) => a.new_rank - b.new_rank);
+  if (fresh.length) {
+    $('#newArrivals').hidden = false;
+    $('#newGrid').innerHTML = `<div class="grid best-grid">${fresh.slice(0, 8).map((p) => productCard(p, { mode })).join('')}</div>`;
+  }
   if (best.length) {
     $('#bestsellers').hidden = false;
     $('#bestGrid').innerHTML = `<div class="grid best-grid">${best.map((p) => productCard(p, { mode })).join('')}</div>`;
@@ -519,7 +536,7 @@ function productCard(p, { mode = 'view' } = {}) {
           </div>`;
   return `
     <article class="product ${soldOut ? 'sold-out' : ''} ${p.discount_pct > 0 ? 'on-sale' : ''} ${decants.length ? 'has-decants' : ''}" data-id="${p.id}" data-ml="${startMl}">
-      <div class="product-img">${productImage(p)}${soldOut ? '<span class="stock-badge out">Agotado</span>' : ''}${p.bestseller ? `<span class="best-badge">★ Más vendido</span>` : ''}${discountBadge(p)}${decants.length ? '<span class="decant-badge">Decants</span>' : ''}</div>
+      <div class="product-img">${productImage(p)}${soldOut ? '<span class="stock-badge out">Agotado</span>' : p.new_rank ? '<span class="new-badge">Nuevo</span>' : ''}${p.bestseller ? `<span class="best-badge">★ Más vendido</span>` : ''}${discountBadge(p)}${decants.length ? '<span class="decant-badge">Decants</span>' : ''}</div>
       <div class="product-body">
         <div class="product-brand">${esc(p.brand || 'Perfume')}</div>
         <div class="product-name">${esc(p.name)}</div>
@@ -636,7 +653,9 @@ function catalogFilters(perfumes, onChange) {
   const map = brandLineMap();
   const hasDeals = perfumes.some((p) => p.discount_pct > 0);
   const hasDecants = perfumes.some((p) => p.decants?.length);
-  const startDeals = hasDeals && location.hash.includes('ofertas');
+  const hasNew = perfumes.some((p) => p.new_rank);
+  const startNew = hasNew && location.hash.includes('nuevo');
+  const startDeals = !startNew && hasDeals && location.hash.includes('ofertas');
   const lineCount = {};
   perfumes.forEach((p) => { const l = lineOf(p, map); lineCount[l] = (lineCount[l] || 0) + 1; });
   const lines = LINES.filter(([k]) => lineCount[k]);
@@ -653,7 +672,8 @@ function catalogFilters(perfumes, onChange) {
     <div class="toolbar catalog-tools">
       <input type="search" id="q" placeholder="Buscar en toda la tienda…">
       <div class="chips chips-sm" data-group="cat">
-        <button class="chip ${startDeals ? '' : 'active'}" data-val="">Todos</button>
+        <button class="chip ${startDeals || startNew ? '' : 'active'}" data-val="">Todos</button>
+        ${hasNew ? `<button class="chip chip-new ${startNew ? 'active' : ''}" data-val="__nuevo">✨ Lo nuevo</button>` : ''}
         ${hasDeals ? `<button class="chip chip-deal ${startDeals ? 'active' : ''}" data-val="__ofertas">${bfActive() ? '🔥 Black Distinto' : '🔥 Ofertas'}</button>` : ''}
         ${hasDecants ? '<button class="chip chip-decant" data-val="__decants">💧 Decants</button>' : ''}
         ${genders.map((c) => `<button class="chip" data-val="${esc(c)}">${esc(c)}</button>`).join('')}
@@ -661,8 +681,8 @@ function catalogFilters(perfumes, onChange) {
     </div>
     <div class="catalog-note small muted" id="catNote" hidden></div>`;
   const bind = (root) => {
-    const sel = { cat: startDeals ? '__ofertas' : '', brand: '' };
-    const isSpecial = () => sel.cat === '__ofertas' || sel.cat === '__decants';
+    const sel = { cat: startNew ? '__nuevo' : startDeals ? '__ofertas' : '', brand: '' };
+    const isSpecial = () => sel.cat === '__ofertas' || sel.cat === '__decants' || sel.cat === '__nuevo';
     const drawBrands = () => {
       const counts = {};
       perfumes.filter((p) => lineOf(p, map) === catalogLine).forEach((p) => { counts[brandOf(p)] = (counts[brandOf(p)] || 0) + 1; });
@@ -688,8 +708,11 @@ function catalogFilters(perfumes, onChange) {
       const list = perfumes.filter((p) =>
         (global || lineOf(p, map) === catalogLine) &&
         (global || !sel.brand || brandOf(p) === sel.brand) &&
-        (!sel.cat || (sel.cat === '__ofertas' ? p.discount_pct > 0 : sel.cat === '__decants' ? p.decants?.length > 0 : p.category === sel.cat)) &&
+        (!sel.cat || (sel.cat === '__ofertas' ? p.discount_pct > 0 : sel.cat === '__decants' ? p.decants?.length > 0
+          : sel.cat === '__nuevo' ? p.new_rank > 0 : p.category === sel.cat)) &&
         words.every((w) => normText(`${p.name} ${p.brand} ${p.description || ''}`).includes(w)));
+      // "Lo nuevo": el último que llegó va primero.
+      if (sel.cat === '__nuevo') list.sort((a, b) => a.new_rank - b.new_rank);
       // Sin marca elegida ni búsqueda: el catálogo se muestra separado por marca.
       onChange(list, { grouped: !global && !sel.brand && new Set(list.map(brandOf)).size > 1 });
     };
@@ -1466,6 +1489,7 @@ async function adminPerfumes(body) {
         <button class="btn solid" id="newPerfume">+ Agregar perfume</button>
       </div>
     </div>
+    ${showcaseCard(perfumes)}
     ${brandLinesCard(perfumes)}
     ${perfumes.length ? `
       <div class="catalog-search">
@@ -1481,7 +1505,11 @@ async function adminPerfumes(body) {
               <td class="cell-thumb">${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="">` : '<div class="thumb"></div>'}</td>
               <td class="cell-title"><strong>${esc(p.name)}</strong><div class="small muted">${esc(p.brand || '')}${p.size_ml ? ` · ${p.size_ml} ml` : ''}</div>
                 ${p.decants_on ? `<div class="small decant-note">💧 Decants: ${(() => { try { return JSON.parse(p.decants || '[]').map((d) => `${fmtMl(d.ml)} ml ${money(d.price)}`).join(' · '); } catch { return ''; } })()}</div>` : ''}
-                <button type="button" class="best-toggle ${p.bestseller ? 'on' : ''}" data-best="${p.id}" title="Mostrar en «Los más vendidos» del inicio">${p.bestseller ? '★ Más vendido' : '☆ Marcar como más vendido'}</button></td>
+                <div class="flag-row">
+                  <button type="button" class="best-toggle ${p.bestseller ? 'on' : ''}" data-best="${p.id}" title="Mostrar en «Los más vendidos» del inicio">${p.bestseller ? '★ Más vendido' : '☆ Más vendido'}</button>
+                  <button type="button" class="best-toggle flag-new ${p.new_rank ? 'on' : ''}" data-show="new" data-pid="${p.id}" title="Mostrar en «Lo nuevo»">${p.new_rank ? '✨ Nuevo' : '✧ Nuevo'}</button>
+                  <button type="button" class="best-toggle flag-gift ${p.gift ? 'on' : ''}" data-show="gift" data-pid="${p.id}" title="Mostrar en «El mejor regalo para esta Navidad»">${p.gift ? '🎁 Regalo' : '+ Regalo'}</button>
+                </div></td>
               <td class="muted" data-label="Categoría">${esc(p.category || '—')}</td>
               <td class="num" data-label="Precio">${money(p.suggested_price)}</td>
               <td class="num" data-label="Descuento (Bs)"><div class="disc-ctl"><span>Bs</span><input type="number" min="0" step="0.01" value="${p.discount_bs > 0 ? p.discount_bs : ''}" placeholder="0" data-disc="${p.id}" aria-label="Descuento en Bs"></div>
@@ -1504,6 +1532,7 @@ async function adminPerfumes(body) {
   $('#newPerfume').addEventListener('click', () => perfumeForm());
   $('#importPrices').addEventListener('click', priceImport);
   bindBrandLines(body, perfumes);
+  bindShowcase(body);
   // Buscador: filtra las filas mientras escribes.
   const search = $('#catSearch', body);
   const applySearch = () => {
@@ -4048,6 +4077,59 @@ new MutationObserver((records) => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 
+
+/* ---- Panel: menú "Lo nuevo" y "El mejor regalo" (vitrinas del inicio) ---- */
+const SHOW_LISTS = {
+  new: { title: '✨ Lo nuevo', on: 'Agregado a «Lo nuevo»', off: 'Quitado de «Lo nuevo»' },
+  gift: { title: '🎁 El mejor regalo para esta Navidad', on: 'Agregado a «El mejor regalo»', off: 'Quitado de «El mejor regalo»' },
+};
+function showcaseCard(perfumes) {
+  if (!perfumes.length) return '';
+  const fresh = perfumes.filter((p) => p.new_rank).sort((a, b) => a.new_rank - b.new_rank);
+  const gifts = perfumes.filter((p) => p.gift);
+  const endTxt = xmasEnd().toLocaleDateString('es-BO', { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' });
+  const xmasOn = settingsCache?.xmas !== '0' && Date.now() < xmasEnd().getTime();
+  const pills = (list, key) => list.length
+    ? list.map((p) => `<span class="sc-pill ${p.active ? '' : 'is-hidden'}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<i></i>'}<span class="sc-name">${esc(p.name)}<small>${esc(p.brand || '')}${p.active ? '' : ' · oculto'}</small></span>
+        <button type="button" data-sc-del="${key}" data-pid="${p.id}" aria-label="Quitar ${esc(p.name)}">×</button></span>`).join('')
+    : '<span class="small muted">Todavía no elegiste ninguno.</span>';
+  const options = perfumes.map((p) => `<option value="${p.id}">${esc(`${p.name} · ${p.brand || ''}`)}</option>`).join('');
+  const block = (key, list, help) => `
+    <div class="sc-block">
+      <div class="sc-head"><strong>${SHOW_LISTS[key].title}</strong> <span class="small muted">(${list.length})</span></div>
+      <p class="small muted sc-help">${help}</p>
+      <div class="sc-pills">${pills(list, key)}</div>
+      <div class="sc-add"><select data-sc-pick="${key}" data-l="perfume_id" aria-label="Elegir perfume"><option value="">Elige un perfume…</option>${options}</select>
+        <button type="button" class="btn sm solid" data-sc-add="${key}">Agregar</button></div>
+    </div>`;
+  return `
+    <details class="card showcase-card" open>
+      <summary><span class="eyebrow" style="margin:0">Lo nuevo y regalos</span>
+        <span class="small muted">· secciones del inicio</span>
+        <span class="badge">${fresh.length} ${fresh.length === 1 ? 'nuevo' : 'nuevos'}</span>${xmasOn ? `<span class="badge">${gifts.length} ${gifts.length === 1 ? 'regalo' : 'regalos'}</span>` : ''}</summary>
+      <div class="sc-grid">
+        ${block('new', fresh, 'Los perfumes que acaban de llegar: salen en el inicio, con la etiqueta «Nuevo» y en el botón «✨ Lo nuevo» del catálogo. El último que agregues va primero.')}
+        ${block('gift', gifts, xmasOn
+          ? `Reemplaza a «Los más vendidos» en el inicio hasta el ${endTxt}; después vuelve sola «Los más vendidos». Si no eliges ninguno, se muestran los más vendidos.`
+          : 'La Navidad ya terminó: en el inicio se muestran otra vez «Los más vendidos».')}
+      </div>
+    </details>`;
+}
+
+function bindShowcase(body) {
+  const set = (key, id, on, btn) => withBusy(btn, async () => {
+    await api(`/api/admin/perfumes/${id}/showcase`, { method: 'PATCH', body: { list: key, on } });
+    toast(on ? SHOW_LISTS[key].on : SHOW_LISTS[key].off);
+    reloadCatalog(id);
+  });
+  $$('[data-show]', body).forEach((b) => b.addEventListener('click', () => set(b.dataset.show, b.dataset.pid, !b.classList.contains('on'), b)));
+  $$('[data-sc-del]', body).forEach((b) => b.addEventListener('click', () => set(b.dataset.scDel, b.dataset.pid, false, b)));
+  $$('[data-sc-add]', body).forEach((b) => b.addEventListener('click', () => {
+    const pick = $(`[data-sc-pick="${b.dataset.scAdd}"]`, body);
+    if (!pick.value) return toast('Elige un perfume primero');
+    set(b.dataset.scAdd, pick.value, true, b);
+  }));
+}
 
 /* ---- Panel: a qué pestaña (Diseñador / Árabe / Nicho) va cada marca ---- */
 function brandLinesCard(perfumes) {

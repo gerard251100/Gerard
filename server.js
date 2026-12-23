@@ -348,7 +348,24 @@ function canSell(p, qty) {
   return p.stock == null || p.stock >= qty;
 }
 
-route('GET', '/api/catalog', async () => ({
+// Vitrinas del inicio: "Lo nuevo" (lo último que llegó, el más reciente primero) y
+// "El mejor regalo" (Navidad). Se guardan como listas de ids en ajustes, sin tocar la tabla de perfumes.
+const SHOWCASES = { new: 'showcase_new', gift: 'showcase_gift' };
+function showcaseIds(list) {
+  try {
+    const a = JSON.parse(db.prepare('SELECT value FROM settings WHERE key = ?').get(SHOWCASES[list])?.value || '[]');
+    return Array.isArray(a) ? a.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+  } catch { return []; }
+}
+function showcaseFlags() {
+  const news = showcaseIds('new');
+  const gifts = new Set(showcaseIds('gift'));
+  return (p) => ({ new_rank: news.indexOf(p.id) + 1, gift: gifts.has(p.id) ? 1 : 0 });
+}
+
+route('GET', '/api/catalog', async () => {
+  const flags = showcaseFlags();
+  return {
   combos: publicCombos(),
   perfumes: db
     .prepare(`SELECT ${PUBLIC_FIELDS}, suggested_price, discount_bs FROM perfumes WHERE active = 1 ORDER BY brand, name`)
@@ -360,8 +377,10 @@ route('GET', '/api/catalog', async () => ({
       list_price: suggested_price,
       discount_bs: discount_bs > 0 ? discount_bs : 0,
       discount_pct: discountPct({ suggested_price, discount_bs }),
+      ...flags(p),
     })),
-}));
+  };
+});
 
 // ¿Hay unidades suficientes para esta cantidad? (sin revelar cuántas quedan)
 route('POST', '/api/catalog/check', async (ctx) => {
@@ -1202,7 +1221,22 @@ function stockValue(value) {
 
 route('GET', '/api/admin/perfumes', async (ctx) => {
   requireAdmin(ctx);
-  return { perfumes: db.prepare('SELECT * FROM perfumes ORDER BY active DESC, brand, name').all() };
+  const flags = showcaseFlags();
+  return { perfumes: db.prepare('SELECT * FROM perfumes ORDER BY active DESC, brand, name').all().map((p) => ({ ...p, ...flags(p) })) };
+});
+
+// Marca o quita un perfume de "Lo nuevo" / "El mejor regalo". Al marcarlo queda primero en la lista.
+route('PATCH', '/api/admin/perfumes/:id/showcase', async (ctx) => {
+  requireAdmin(ctx);
+  const id = Number(ctx.params.id);
+  const list = ctx.body.list;
+  if (!SHOWCASES[list]) throw new HttpError(400, 'Lista inválida');
+  if (!db.prepare('SELECT 1 FROM perfumes WHERE id = ?').get(id)) throw new HttpError(404, 'Perfume no encontrado');
+  const ids = showcaseIds(list).filter((x) => x !== id);
+  if (ctx.body.on) ids.unshift(id);
+  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run(SHOWCASES[list], JSON.stringify(ids.slice(0, 200)));
+  return { ok: true, ids };
 });
 
 route('POST', '/api/admin/perfumes', async (ctx) => {

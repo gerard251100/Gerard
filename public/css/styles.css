@@ -1994,3 +1994,51 @@ body .load-orb img.xl-ball { filter: none !important; }
 .pi-down { color: var(--bad); }
 .pi-up { color: var(--ok); }
 @media (max-width: 720px) { .pi-sum { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---- Lo nuevo y El mejor regalo ---- */
+.new-badge {
+  position: absolute; left: 0.6rem; top: 0.6rem; z-index: 2; padding: 0.3rem 0.7rem; border-radius: 999px;
+  font-family: var(--sans); font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700;
+  color: #1a1206; background: linear-gradient(180deg, #f7e2a6, #d4a94a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+@media (max-width: 720px) { .new-badge { left: 0.4rem; top: 0.4rem; font-size: 0.55rem; padding: 0.25rem 0.5rem; } }
+body.xmas-mode .new-badge { text-shadow: none; }
+.new-arrivals .best-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@media (max-width: 720px) { .new-arrivals .best-grid { grid-template-columns: 1fr 1fr; } }
+.chip-new.active { background: linear-gradient(180deg, #f7e2a6, #d4a94a); color: #1a1206; border-color: #d4a94a; }
+
+.flag-row { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; margin-top: 0.35rem; }
+.flag-row .best-toggle { display: inline-block; margin: 0; }
+.best-toggle.flag-new.on { color: #d4a94a; }
+.best-toggle.flag-gift.on { color: #e0465a; }
+
+.showcase-card summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 1rem; }
+.sc-block { min-width: 0; }
+.sc-help { margin: 0.2rem 0 0.6rem; }
+.sc-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
+.sc-pill {
+  display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.25rem 0.3rem 0.25rem 0.3rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.2)); border-radius: 999px; font-size: 0.8rem;
+}
+.sc-pill img, .sc-pill > i { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; background: rgba(255, 255, 255, 0.08); }
+.sc-pill .sc-name { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-pill small { color: var(--muted); font-size: 0.68rem; }
+.sc-pill.is-hidden { opacity: 0.55; }
+.sc-pill button { flex: none; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.1); color: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.sc-pill button:hover { background: rgba(224, 70, 90, 0.35); }
+.sc-add { display: flex; gap: 0.5rem; align-items: flex-start; }
+.sc-add > :first-child { flex: 1; min-width: 0; }
+@media (max-width: 720px) {
+  .sc-grid { grid-template-columns: 1fr; }
+  .sc-add { flex-direction: column; align-items: stretch; }
+}
+/* En Navidad el moño va arriba al centro: "Más vendido" pasa a la izquierda y, si ya hay
+   otra etiqueta arriba (Nuevo / Agotado), se ubica justo debajo. */
+body.xmas-mode .product-img .best-badge { left: 0.6rem; right: auto; }
+.product-img .new-badge ~ .best-badge, .product-img .stock-badge ~ .best-badge { top: 2.5rem; left: 0.6rem; right: auto; }
+@media (max-width: 720px) {
+  body.xmas-mode .product-img .best-badge { left: 0.4rem; }
+  .product-img .new-badge ~ .best-badge, .product-img .stock-badge ~ .best-badge { top: 2.05rem; left: 0.4rem; }
+}
