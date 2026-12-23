@@ -2042,3 +2042,24 @@ body.xmas-mode .product-img .best-badge { left: 0.6rem; right: auto; }
   body.xmas-mode .product-img .best-badge { left: 0.4rem; }
   .product-img .new-badge ~ .best-badge, .product-img .stock-badge ~ .best-badge { top: 2.05rem; left: 0.4rem; }
 }
+
+/* ---- Ajustes para celular: nada se sale de la pantalla ---- */
+@media (max-width: 720px) {
+  /* Catálogo: buscador y filtros ocupan el ancho; los filtros se deslizan de lado en su fila. */
+  .catalog-tools { align-items: stretch; }
+  .catalog-tools > * { min-width: 0; max-width: 100%; }
+  .catalog-tools .chips { margin-right: 0; padding-right: 0.2rem; }
+  .avail-select { max-width: 100%; }
+  .flag-row { gap: 0.2rem 0.7rem; }
+}
+/* Panel > Cuenta: el código del aviso por correo se desplaza dentro de su cuadro. */
+.setup-steps > li { min-width: 0; }
+.code-box { max-width: 100%; }
+/* Red de seguridad: la página nunca se corre de lado en el celular. */
+html, body { overflow-x: clip; }
+@media (max-width: 720px) {
+  /* Fila de stock del panel: si no entra, "Según stock" baja a la línea siguiente. */
+  table.stack td[data-label="Stock"] { flex-wrap: wrap; align-items: center; row-gap: 0.4rem; }
+  table.stack td[data-label="Stock"] .avail-select { margin: 0 0 0 auto; }
+}
+.brand-head > span { white-space: nowrap; flex: none; }

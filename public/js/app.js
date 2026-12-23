@@ -4236,7 +4236,7 @@ function fillXmasHero(perfumes) {
   const box = $('#xmHeroPick');
   if (!box) return;
   const withImg = perfumes.filter((p) => p.image && !p.sold_out);
-  const pick = withImg.find((p) => p.bestseller) || [...withImg].sort((a, b) => (b.price || 0) - (a.price || 0))[0];
+  const pick = withImg.find((p) => p.gift) || withImg.find((p) => p.bestseller) || [...withImg].sort((a, b) => (b.price || 0) - (a.price || 0))[0];
   if (!pick) return;
   box.innerHTML = `<img src="${esc(pick.image)}" alt="${esc(pick.name)}">`;
   $('#xmHeroCap').innerHTML = `<div class="b">${esc(niceBrand(pick.brand))}</div><div class="n">${esc(pick.name)}</div>`;
