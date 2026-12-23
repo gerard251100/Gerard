@@ -905,7 +905,7 @@ route('PATCH', '/api/orders/:id/payment', async (ctx) => {
 // ---- Ajustes de la tienda (QR de pago, WhatsApp)
 
 const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes', 'brand_lines',
-  'xmas', 'xmas_end', 'xmas_phrase'];
+  'xmas', 'xmas_end', 'xmas_phrase', 'xmas_hero'];
 const DEFAULT_SETTINGS = {
   payment_qr: '/img/qr-yape.jpg', whatsapp: '59163626511', coming_soon: '',
   black_friday: '1', black_friday_end: '2026-11-30T23:59', // diseño Black Friday y fecha en que termina la oferta
@@ -968,6 +968,12 @@ route('PUT', '/api/admin/settings', async (ctx) => {
     const end = text(ctx.body.xmas_end, 20);
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(end)) throw new HttpError(400, 'Fecha de fin del tema de Navidad inválida');
     upsert.run('xmas_end', end);
+  }
+  // Perfume de la portada de Navidad: un id de perfume, o vacío = se elige solo.
+  if ('xmas_hero' in ctx.body) {
+    const id = Number(ctx.body.xmas_hero) || 0;
+    if (id && !db.prepare('SELECT id FROM perfumes WHERE id = ?').get(id)) throw new HttpError(404, 'Perfume no encontrado');
+    upsert.run('xmas_hero', id ? String(id) : '');
   }
   if ('xmas_phrase' in ctx.body) {
     const ph = text(ctx.body.xmas_phrase, 90);

@@ -4112,11 +4112,39 @@ function showcaseCard(perfumes) {
         ${block('gift', gifts, xmasOn
           ? `Reemplaza a «Los más vendidos» en el inicio hasta el ${endTxt}; después vuelve sola «Los más vendidos». Si no eliges ninguno, se muestran los más vendidos.`
           : 'La Navidad ya terminó: en el inicio se muestran otra vez «Los más vendidos».')}
+        ${heroBlock(perfumes, xmasOn)}
       </div>
     </details>`;
 }
+// Perfume grande de la portada de Navidad (inicio). Vacío = se elige solo.
+function heroBlock(perfumes, xmasOn) {
+  const cur = perfumes.find((p) => String(p.id) === String(settingsCache?.xmas_hero || '') && p.image);
+  const options = perfumes.filter((p) => p.image).map((p) => `<option value="${p.id}">${esc(`${p.name} · ${p.brand || ''}`)}</option>`).join('');
+  return `
+    <div class="sc-block sc-hero">
+      <div class="sc-head"><strong>🖼 Perfume de la portada</strong></div>
+      <p class="small muted sc-help">El perfume grande del arco con moño, arriba del inicio${xmasOn ? '' : ' (se ve solo mientras está el tema de Navidad)'}. Solo aparecen los que tienen foto.</p>
+      <div class="sc-pills">${cur
+        ? `<span class="sc-pill ${cur.active ? '' : 'is-hidden'}"><img src="${esc(cur.image)}" alt=""><span class="sc-name">${esc(cur.name)}<small>${esc(cur.brand || '')}${cur.active ? '' : ' · oculto'}</small></span>
+            <button type="button" data-hero-auto aria-label="Volver a automático">×</button></span>`
+        : '<span class="small muted">Automático: un regalo de Navidad, si no un más vendido, si no el más caro.</span>'}</div>
+      <div class="sc-add"><select data-hero-pick data-l="perfume_id" aria-label="Elegir perfume de la portada"><option value="">Elige un perfume…</option>${options}</select>
+        <button type="button" class="btn sm solid" data-hero-set>Poner en portada</button></div>
+    </div>`;
+}
 
 function bindShowcase(body) {
+  const setHero = (id, btn) => withBusy(btn, async () => {
+    settingsCache = (await api('/api/admin/settings', { method: 'PUT', body: { xmas_hero: id } })).settings;
+    toast(id ? 'Listo: ese perfume sale en la portada' : 'La portada vuelve a elegirse sola');
+    reloadCatalog();
+  });
+  $('[data-hero-set]', body)?.addEventListener('click', (e) => {
+    const pick = $('[data-hero-pick]', body);
+    if (!pick.value) return toast('Elige un perfume primero');
+    setHero(pick.value, e.currentTarget);
+  });
+  $('[data-hero-auto]', body)?.addEventListener('click', (e) => setHero('', e.currentTarget));
   const set = (key, id, on, btn) => withBusy(btn, async () => {
     await api(`/api/admin/perfumes/${id}/showcase`, { method: 'PATCH', body: { list: key, on } });
     toast(on ? SHOW_LISTS[key].on : SHOW_LISTS[key].off);
@@ -4236,7 +4264,8 @@ function fillXmasHero(perfumes) {
   const box = $('#xmHeroPick');
   if (!box) return;
   const withImg = perfumes.filter((p) => p.image && !p.sold_out);
-  const pick = withImg.find((p) => p.gift) || withImg.find((p) => p.bestseller) || [...withImg].sort((a, b) => (b.price || 0) - (a.price || 0))[0];
+  const chosen = perfumes.find((p) => p.image && String(p.id) === String(settingsCache?.xmas_hero || ''));
+  const pick = chosen || withImg.find((p) => p.gift) || withImg.find((p) => p.bestseller) || [...withImg].sort((a, b) => (b.price || 0) - (a.price || 0))[0];
   if (!pick) return;
   box.innerHTML = `<img src="${esc(pick.image)}" alt="${esc(pick.name)}">`;
   $('#xmHeroCap').innerHTML = `<div class="b">${esc(niceBrand(pick.brand))}</div><div class="n">${esc(pick.name)}</div>`;

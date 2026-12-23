@@ -2063,3 +2063,4 @@ html, body { overflow-x: clip; }
   table.stack td[data-label="Stock"] .avail-select { margin: 0 0 0 auto; }
 }
 .brand-head > span { white-space: nowrap; flex: none; }
+.sc-hero { grid-column: 1 / -1; }
