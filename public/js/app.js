@@ -2090,6 +2090,8 @@ function perfumeForm(p = {}) {
             <button type="button" class="btn sm" id="p-dec-add">+ Agregar presentación</button>
           </div>
         </div>
+        <div class="field full presale-field"><label class="checkbox"><input type="checkbox" id="p-presale" ${p.presale ? 'checked' : ''}> ⏳ En preventa</label>
+          <span class="small muted">Sale arriba en el inicio con el contador. El precio no se muestra hasta el ${esc(presaleDay())}: si todavía no lo sabes, déjalo vacío y ponlo antes de esa fecha. Se puede pedir aunque no tenga stock.</span></div>
         <div class="field full"><label for="p-avail">Disponibilidad</label>
           <select id="p-avail" name="availability">
             <option value="auto" ${(p.availability || 'auto') === 'auto' ? 'selected' : ''}>Según stock (se agota sola al llegar a 0)</option>
@@ -2137,6 +2139,10 @@ function perfumeForm(p = {}) {
   };
   $('#p-price', root).addEventListener('input', showFinal);
   $('#p-disc', root).addEventListener('input', showFinal);
+  // En preventa el precio puede quedar vacío por ahora.
+  const syncPresale = () => { $('#p-price', root).required = !$('#p-presale', root).checked; };
+  $('#p-presale', root).addEventListener('change', syncPresale);
+  syncPresale();
   showFinal();
   const imgInput = $('#p-img', root);
   const preview = $('#p-preview', root);
@@ -2166,10 +2172,13 @@ function perfumeForm(p = {}) {
       // Una fila sin precio (por ejemplo la de 10 ml que viene puesta) se ignora en vez de bloquear el guardado.
       .filter((d) => d.price !== '' && Number(d.price) > 0);
     if (data.decants_on && !data.decants.some((d) => d.ml && d.price)) { toast('Pon al menos un decant con sus ml y su precio', true); return; }
+    const presale = $('#p-presale', e.target).checked;
+    if (presale && data.suggested_price === '') data.suggested_price = 0;
     withBusy(e.submitter, async () => {
       const { perfume } = await api(editing ? `/api/admin/perfumes/${p.id}` : '/api/admin/perfumes', { method: editing ? 'PUT' : 'POST', body: data });
+      if (presale !== Boolean(p.presale)) await api(`/api/admin/perfumes/${perfume.id}/showcase`, { method: 'PATCH', body: { list: 'presale', on: presale } });
       closeModal();
-      toast(editing ? 'Perfume actualizado' : 'Perfume agregado');
+      toast(editing ? 'Perfume actualizado' : presale ? 'Perfume agregado a la preventa ⏳' : 'Perfume agregado');
       reloadCatalog(perfume.id);
     });
   });
