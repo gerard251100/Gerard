@@ -2064,3 +2064,111 @@ html, body { overflow-x: clip; }
 }
 .brand-head > span { white-space: nowrap; flex: none; }
 .sc-hero { grid-column: 1 / -1; }
+
+/* =================================================================
+   Año nuevo: negro y dorado, destellos y fuegos artificiales (CSS propio)
+   ================================================================= */
+:root { --ny-gold: #e9c873; --ny-gold-2: #b8862f; --ny-champ: #f7e8c4; }
+body.ny-mode {
+  background:
+    radial-gradient(1200px 520px at 80% -10%, rgba(233, 200, 115, 0.13), transparent 60%),
+    radial-gradient(900px 480px at 0% 30%, rgba(184, 134, 47, 0.09), transparent 60%), #000;
+  background-attachment: fixed;
+}
+body.ny-mode #topbar { border-bottom-color: rgba(233, 200, 115, 0.45); box-shadow: 0 1px 0 rgba(233, 200, 115, 0.25), 0 10px 30px -18px rgba(233, 200, 115, 0.5); }
+body.ny-mode .eyebrow { color: var(--ny-gold); }
+.ny-hl { font-style: normal; background: linear-gradient(100deg, #fff3cf 0%, var(--ny-gold) 30%, var(--ny-gold-2) 55%, #fff3cf 75%, var(--ny-gold) 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: nyShine 6s linear infinite; }
+@keyframes nyShine { to { background-position: -220% 0; } }
+
+.ny-hero { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 2rem; align-items: center; padding: clamp(1.5rem, 4vw, 3rem) 0; }
+.ny-kicker { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.36em; text-transform: uppercase; color: var(--ny-gold); margin-bottom: 0.9rem; }
+.ny-kicker::before, .ny-kicker::after { content: ''; width: 26px; height: 1px; background: var(--ny-gold); }
+.ny-title { font-family: var(--serif); font-weight: 600; font-size: clamp(2.5rem, 6.6vw, 4.6rem); line-height: 1.04; margin: 0 0 0.9rem; color: #fff; }
+.ny-hero p { color: var(--ny-champ); opacity: 0.85; max-width: 34ch; font-size: 1.05rem; }
+.ny-hero .hero-actions { margin-top: 1.4rem; }
+body.ny-mode .btn.solid { background: linear-gradient(180deg, #f7e2a6, #d4a94a); border-color: #d4a94a; color: #1a1206; }
+body.ny-mode .btn.solid:hover { background: transparent; color: var(--ny-gold); }
+.ny-visual { position: relative; aspect-ratio: 1; width: 100%; max-width: 420px; justify-self: center; display: grid; place-items: center; }
+.ny-ring { position: absolute; inset: 6%; border-radius: 50%; border: 1px solid rgba(233, 200, 115, 0.45); box-shadow: inset 0 0 60px rgba(233, 200, 115, 0.12), 0 0 60px rgba(233, 200, 115, 0.08); }
+.ny-ring::after { content: ''; position: absolute; inset: -5%; border-radius: 50%; border: 1px dashed rgba(233, 200, 115, 0.3); animation: spin 50s linear infinite; }
+.ny-year { position: relative; font-family: var(--display); font-size: clamp(4.4rem, 12vw, 7.6rem); line-height: 0.9; display: flex; flex-direction: column; align-items: center; letter-spacing: 0.06em; }
+.ny-year span { background: linear-gradient(180deg, #fff6da 0%, var(--ny-gold) 45%, var(--ny-gold-2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px rgba(233, 200, 115, 0.35)); }
+.ny-cap { position: absolute; bottom: 17%; font-family: var(--script); font-size: 1.6rem; color: var(--ny-champ); }
+/* Fuego artificial: 12 rayos que crecen y se apagan */
+.ny-burst { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; transform: scale(var(--s)); }
+.ny-burst i { position: absolute; left: -1px; top: -46px; width: 2px; height: 34px; border-radius: 2px; transform-origin: 1px 46px; background: linear-gradient(180deg, #fff6da, var(--ny-gold) 60%, transparent); opacity: 0; animation: nyRay 4.6s ease-out infinite; animation-delay: var(--d); }
+.ny-burst i:nth-child(1) { rotate: 0deg; } .ny-burst i:nth-child(2) { rotate: 30deg; } .ny-burst i:nth-child(3) { rotate: 60deg; }
+.ny-burst i:nth-child(4) { rotate: 90deg; } .ny-burst i:nth-child(5) { rotate: 120deg; } .ny-burst i:nth-child(6) { rotate: 150deg; }
+.ny-burst i:nth-child(7) { rotate: 180deg; } .ny-burst i:nth-child(8) { rotate: 210deg; } .ny-burst i:nth-child(9) { rotate: 240deg; }
+.ny-burst i:nth-child(10) { rotate: 270deg; } .ny-burst i:nth-child(11) { rotate: 300deg; } .ny-burst i:nth-child(12) { rotate: 330deg; }
+@keyframes nyRay {
+  0% { opacity: 0; transform: scaleY(0.1) translateY(30px); }
+  10% { opacity: 1; }
+  35% { opacity: 0.9; transform: scaleY(1) translateY(0); }
+  60%, 100% { opacity: 0; transform: scaleY(0.6) translateY(-10px); }
+}
+@media (max-width: 720px) {
+  .ny-hero { grid-template-columns: 1fr; text-align: center; gap: 0.5rem; padding-top: 1.2rem; }
+  .ny-hero p { margin-inline: auto; }
+  .ny-hero .hero-actions { justify-content: center; }
+  .ny-visual { max-width: 250px; order: -1; }
+  .ny-cap { font-size: 1.2rem; bottom: 14%; }
+}
+
+/* Franja del catálogo */
+.ny-banner { text-align: center; padding: 1.4rem 1rem 1.2rem; margin: 0.5rem 0 1.4rem; border: 1px solid rgba(233, 200, 115, 0.4); border-radius: 18px; background: radial-gradient(500px 140px at 50% 0%, rgba(233, 200, 115, 0.14), transparent 70%); }
+.ny-banner .ny-kicker { margin-bottom: 0.4rem; font-size: 0.62rem; }
+.ny-banner-title { font-family: var(--serif); font-weight: 600; font-size: clamp(1.5rem, 4.4vw, 2.4rem); margin: 0; line-height: 1.1; }
+
+/* Destellos que caen */
+.ny-sparkle { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
+body.on-admin .ny-sparkle { display: none; }
+.ny-sparkle span { position: absolute; top: -14px; will-change: transform; animation: nyFall var(--dur) linear infinite; animation-delay: var(--delay); }
+.ny-sparkle .flake { width: 5px; height: 9px; border-radius: 1px; background: linear-gradient(180deg, #fff3cf, var(--ny-gold-2)); opacity: 0.8; }
+.ny-sparkle .dot { width: 4px; height: 4px; border-radius: 50%; background: #fff6da; box-shadow: 0 0 6px rgba(255, 240, 200, 0.9); }
+.ny-sparkle .star { width: 10px; height: 10px; background: var(--ny-gold); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); opacity: 0.85; }
+@keyframes nyFall {
+  0% { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sway), 52vh, 0) rotate(calc(var(--rot) / 2)); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(var(--rot)); }
+}
+@media (prefers-reduced-motion: reduce) { .ny-sparkle { display: none; } .ny-burst i, .ny-hl { animation: none; } .ny-burst i { opacity: 0.6; transform: none; } }
+
+/* =================================================================
+   Preventa
+   ================================================================= */
+.presale-section { border: 1px solid rgba(233, 200, 115, 0.45); border-radius: 22px; padding: clamp(1.2rem, 3vw, 2rem); margin: 0.5rem 0 1.5rem;
+  background: radial-gradient(700px 220px at 50% 0%, rgba(233, 200, 115, 0.12), transparent 70%), rgba(255, 255, 255, 0.02); }
+.presale-head { text-align: center; margin-bottom: 1.4rem; }
+.presale-head .eyebrow { color: var(--ny-gold); }
+.presale-head h2 { margin: 0.3rem 0 0.4rem; }
+.presale-head p { margin: 0 auto; max-width: 52ch; }
+.presale-head .countdown { margin: 1.1rem auto 0; display: inline-block; }
+.presale-head .cd-title { color: var(--ny-champ); }
+.presale-head .cd-units { justify-content: center; }
+.presale-section .cd-unit { border-color: rgba(233, 200, 115, 0.6); border-radius: 12px; background: rgba(233, 200, 115, 0.06); }
+.presale-section .cd-num { color: var(--ny-gold); }
+.presale-badge { background: linear-gradient(180deg, #1b1b1b, #000); color: var(--ny-gold); border: 1px solid var(--ny-gold); }
+.presale-price { font-size: 0.95rem; color: var(--ny-gold); letter-spacing: 0.02em; }
+.presale-price .pp-lock { font-size: 0.85em; }
+.product.is-presale .product-actions .presale-cta { width: 100%; text-align: center; }
+.chip-presale.active { background: var(--ny-gold); border-color: var(--ny-gold); color: #1a1206; }
+.flag-presale.on { color: var(--ny-gold); border-color: var(--ny-gold); }
+@media (max-width: 720px) {
+  .presale-section { border-radius: 16px; padding: 1rem 0.7rem; }
+  .presale-price { font-size: 0.8rem; }
+}
+.presale-section .grid { border: 0; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.presale-section .product { position: relative; border: 1px solid rgba(233, 200, 115, 0.35); border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, 0.55); }
+@media (max-width: 720px) {
+  .ny-visual { max-width: 170px; }
+  .ny-year { font-size: 3.4rem; }
+  .ny-cap { font-size: 0.95rem; bottom: 11%; }
+  .ny-burst { scale: 0.55; }
+  .ny-title { font-size: clamp(2rem, 9vw, 2.6rem); }
+  .presale-section .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .presale-section .cd-unit { min-width: 0; }
+  .presale-section .cd-label { font-size: 0.5rem; letter-spacing: 0.06em; }
+}
+.ny-card.is-on { border-color: var(--ny-gold) !important; box-shadow: 0 0 0 1px rgba(233, 200, 115, 0.3), 0 10px 40px -20px rgba(233, 200, 115, 0.6) !important; }
+.ny-card .xm-on { color: var(--ny-gold) !important; }

@@ -338,6 +338,7 @@ async function router() {
   document.body.classList.toggle('on-admin', route.startsWith('#/admin')); // sin nieve mientras se trabaja en el panel
   // El tema de Navidad es para la tienda: el panel y la pantalla de ingreso quedan como siempre.
   if (xmasActive()) document.body.classList.toggle('xmas-mode', !route.startsWith('#/admin') && route !== '#/login');
+  if (nyActive()) document.body.classList.toggle('ny-mode', !route.startsWith('#/admin') && route !== '#/login');
   if (soon) { viewComingSoon(); return; }
   const view = route.startsWith('#/pedido/') ? () => viewTrack(route.slice('#/pedido/'.length))
     : route.startsWith('#/admin/') ? () => viewAdmin(route.slice('#/admin/'.length))
@@ -366,7 +367,7 @@ async function viewHome() {
     ? ['Black Distinto', '<span class="script">Tu fragancia, tu sello</span>', 'Perfumes originales', 'Descuentos especiales', 'Paga con QR', 'Santa Cruz']
     : ['Distinto SCZ', '<span class="script">Tu fragancia, tu sello</span>', 'Perfumes originales', 'Hombre', 'Mujer', 'Unisex', 'Santa Cruz'])
     .map((t) => (t.startsWith('<') ? t : `<span>${t}</span>`)).join('<span class="dot">◇</span>');
-  const hero = !bf && xmasActive() ? xmasHero() : bf ? `
+  const hero = !bf && nyActive() ? nyHero() : !bf && xmasActive() ? xmasHero() : bf ? `
     <section class="bf-hero">
       <div class="bf-glow" aria-hidden="true"></div>
       <div class="bf-hero-content">
@@ -408,6 +409,7 @@ async function viewHome() {
     </section>`;
   app.innerHTML = `
     ${hero}
+    <div id="homePresale"></div>
     <div class="marquee ${bf ? 'bf-marquee' : ''}" aria-hidden="true"><div class="marquee-track">${marqueeItems}<span class="dot">◇</span>${marqueeItems}<span class="dot">◇</span></div></div>
     ${raffleBanner()}
     <div id="homeCombos"></div>
@@ -449,6 +451,7 @@ async function viewHome() {
   rememberCatalog(perfumes);
   rememberCombos(combos);
   fillXmasHero(perfumes);
+  fillPresale(perfumes, { mode, countdown: !bf });
   $('#homeCombos').innerHTML = combosSection(combos, { eyebrow: bfActive() ? 'Black Distinto' : 'Combos', title: 'Combos especiales', id: 'combos' });
   const deals = perfumes.filter((p) => p.discount_pct > 0 && !p.sold_out).sort((a, b) => b.discount_pct - a.discount_pct);
   if (deals.length) {
@@ -523,8 +526,11 @@ function productCard(p, { mode = 'view' } = {}) {
               ${decants.map((d) => `<option value="${d.ml}" data-price="${d.price}" ${startMl === d.ml ? 'selected' : ''}>Decant ${fmtMl(d.ml)} ml · ${moneyShort(d.price)}</option>`).join('')}
             </select>
           </label>` : '';
+  const locked = Boolean(p.locked);
   const addBlock = (label) => soldOut
     ? '<div class="product-actions"><button class="btn sm" disabled>Agotado</button></div>'
+    : locked
+    ? `<div class="product-actions"><a class="btn sm solid presale-cta" target="_blank" rel="noopener" href="${esc(waLink(settingsCache?.whatsapp || '', `Hola Distinto SCZ, me interesa el ${[p.brand, p.name].filter(Boolean).join(' ')} de la preventa. ¿Puedo apartarlo?`))}">Apartar por WhatsApp</a></div>`
     : `
           <div class="product-actions">
             <div class="qty">
@@ -535,8 +541,8 @@ function productCard(p, { mode = 'view' } = {}) {
             <button class="btn sm solid" data-add="${p.id}">${label}</button>
           </div>`;
   return `
-    <article class="product ${soldOut ? 'sold-out' : ''} ${p.discount_pct > 0 ? 'on-sale' : ''} ${decants.length ? 'has-decants' : ''}" data-id="${p.id}" data-ml="${startMl}">
-      <div class="product-img">${productImage(p)}${soldOut ? '<span class="stock-badge out">Agotado</span>' : p.new_rank ? '<span class="new-badge">Nuevo</span>' : ''}${p.bestseller ? `<span class="best-badge">★ Más vendido</span>` : ''}${discountBadge(p)}${decants.length ? '<span class="decant-badge">Decants</span>' : ''}</div>
+    <article class="product ${soldOut ? 'sold-out' : ''} ${p.discount_pct > 0 ? 'on-sale' : ''} ${decants.length ? 'has-decants' : ''} ${p.presale ? 'is-presale' : ''}" data-id="${p.id}" data-ml="${startMl}">
+      <div class="product-img">${productImage(p)}${soldOut ? '<span class="stock-badge out">Agotado</span>' : p.presale ? '<span class="new-badge presale-badge">Preventa</span>' : p.new_rank ? '<span class="new-badge">Nuevo</span>' : ''}${p.bestseller ? `<span class="best-badge">★ Más vendido</span>` : ''}${discountBadge(p)}${decants.length ? '<span class="decant-badge">Decants</span>' : ''}</div>
       <div class="product-body">
         <div class="product-brand">${esc(p.brand || 'Perfume')}</div>
         <div class="product-name">${esc(p.name)}</div>
@@ -548,7 +554,7 @@ function productCard(p, { mode = 'view' } = {}) {
             <div><div class="lbl">Tu comisión</div><div class="val gold">${money(p.commission)}</div></div>
           </div>
           ${addBlock('Agregar')}`
-        : `<div class="price-slot">${startMl ? `<div class="product-price">${money(decants[0].price)}<small class="decant-tag">Decant ${fmtMl(startMl)} ml</small></div>` : priceHtml(p)}</div>${variants}${mode === 'shop' ? addBlock('Al carrito') : ''}`}
+        : `<div class="price-slot">${locked ? presalePriceHtml() : startMl ? `<div class="product-price">${money(decants[0].price)}<small class="decant-tag">Decant ${fmtMl(startMl)} ml</small></div>` : priceHtml(p)}</div>${variants}${mode === 'shop' ? addBlock('Al carrito') : ''}`}
       </div>
     </article>`;
 }
@@ -654,8 +660,10 @@ function catalogFilters(perfumes, onChange) {
   const hasDeals = perfumes.some((p) => p.discount_pct > 0);
   const hasDecants = perfumes.some((p) => p.decants?.length);
   const hasNew = perfumes.some((p) => p.new_rank);
-  const startNew = hasNew && location.hash.includes('nuevo');
-  const startDeals = !startNew && hasDeals && location.hash.includes('ofertas');
+  const hasPresale = perfumes.some((p) => p.presale);
+  const startPresale = hasPresale && location.hash.includes('preventa');
+  const startNew = !startPresale && hasNew && location.hash.includes('nuevo');
+  const startDeals = !startNew && !startPresale && hasDeals && location.hash.includes('ofertas');
   const lineCount = {};
   perfumes.forEach((p) => { const l = lineOf(p, map); lineCount[l] = (lineCount[l] || 0) + 1; });
   const lines = LINES.filter(([k]) => lineCount[k]);
@@ -672,7 +680,8 @@ function catalogFilters(perfumes, onChange) {
     <div class="toolbar catalog-tools">
       <input type="search" id="q" placeholder="Buscar en toda la tienda…">
       <div class="chips chips-sm" data-group="cat">
-        <button class="chip ${startDeals || startNew ? '' : 'active'}" data-val="">Todos</button>
+        <button class="chip ${startDeals || startNew || startPresale ? '' : 'active'}" data-val="">Todos</button>
+        ${hasPresale ? `<button class="chip chip-presale ${startPresale ? 'active' : ''}" data-val="__preventa">⏳ Preventa</button>` : ''}
         ${hasNew ? `<button class="chip chip-new ${startNew ? 'active' : ''}" data-val="__nuevo">✨ Lo nuevo</button>` : ''}
         ${hasDeals ? `<button class="chip chip-deal ${startDeals ? 'active' : ''}" data-val="__ofertas">${bfActive() ? '🔥 Black Distinto' : '🔥 Ofertas'}</button>` : ''}
         ${hasDecants ? '<button class="chip chip-decant" data-val="__decants">💧 Decants</button>' : ''}
@@ -681,8 +690,8 @@ function catalogFilters(perfumes, onChange) {
     </div>
     <div class="catalog-note small muted" id="catNote" hidden></div>`;
   const bind = (root) => {
-    const sel = { cat: startNew ? '__nuevo' : startDeals ? '__ofertas' : '', brand: '' };
-    const isSpecial = () => sel.cat === '__ofertas' || sel.cat === '__decants' || sel.cat === '__nuevo';
+    const sel = { cat: startPresale ? '__preventa' : startNew ? '__nuevo' : startDeals ? '__ofertas' : '', brand: '' };
+    const isSpecial = () => ['__ofertas', '__decants', '__nuevo', '__preventa'].includes(sel.cat);
     const drawBrands = () => {
       const counts = {};
       perfumes.filter((p) => lineOf(p, map) === catalogLine).forEach((p) => { counts[brandOf(p)] = (counts[brandOf(p)] || 0) + 1; });
@@ -709,7 +718,7 @@ function catalogFilters(perfumes, onChange) {
         (global || lineOf(p, map) === catalogLine) &&
         (global || !sel.brand || brandOf(p) === sel.brand) &&
         (!sel.cat || (sel.cat === '__ofertas' ? p.discount_pct > 0 : sel.cat === '__decants' ? p.decants?.length > 0
-          : sel.cat === '__nuevo' ? p.new_rank > 0 : p.category === sel.cat)) &&
+          : sel.cat === '__nuevo' ? p.new_rank > 0 : sel.cat === '__preventa' ? p.presale > 0 : p.category === sel.cat)) &&
         words.every((w) => normText(`${p.name} ${p.brand} ${p.description || ''}`).includes(w)));
       // "Lo nuevo": el último que llegó va primero.
       if (sel.cat === '__nuevo') list.sort((a, b) => a.new_rank - b.new_rank);
@@ -767,7 +776,7 @@ function productGrid(list, mode, { grouped } = {}) {
 }
 
 async function viewCatalog() {
-  app.innerHTML = `${bfStrip('Descuentos especiales en perfumes originales · toca <u>Black Distinto</u> para ver solo las ofertas')}${xmasBanner()}<div class="section-head"><div><div class="eyebrow">Colección</div><h2>Catálogo</h2></div></div><div id="catalog"></div>`;
+  app.innerHTML = `${bfStrip('Descuentos especiales en perfumes originales · toca <u>Black Distinto</u> para ver solo las ofertas')}${nyBanner() || xmasBanner()}<div class="section-head"><div><div class="eyebrow">Colección</div><h2>Catálogo</h2></div></div><div id="catalog"></div>`;
   const { perfumes, combos = [] } = await api('/api/catalog');
   rememberCatalog(perfumes);
   rememberCombos(combos);
@@ -1405,7 +1414,7 @@ function adminSummary(body, s) {
       </div>
       <button class="btn ${soon ? 'solid' : ''}" id="launchToggle">${soon ? 'Abrir la tienda al público' : 'Poner en "Próximamente"'}</button>
     </div>
-    ${xmasCard()}
+    ${nyCard()}
     <form class="card bf-card ${settingsCache?.black_friday === '1' ? 'is-on' : ''}" id="bfForm">
       <div>
         <div class="eyebrow" style="margin:0">Campaña</div>
@@ -1439,7 +1448,7 @@ function adminSummary(body, s) {
       <button class="btn" data-go="catalogo">Agregar perfume</button>
       <button class="btn" data-go="pedidos">Gestionar pedidos</button>
     </div>`;
-  bindXmasCard(body);
+  bindNyCard(body);
   $$('[data-go]', body).forEach((b) => b.addEventListener('click', () => viewAdmin(b.dataset.go)));
   $('#bfForm', body).addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1508,10 +1517,11 @@ async function adminPerfumes(body) {
                 <div class="flag-row">
                   <button type="button" class="best-toggle ${p.bestseller ? 'on' : ''}" data-best="${p.id}" title="Mostrar en «Los más vendidos» del inicio">${p.bestseller ? '★ Más vendido' : '☆ Más vendido'}</button>
                   <button type="button" class="best-toggle flag-new ${p.new_rank ? 'on' : ''}" data-show="new" data-pid="${p.id}" title="Mostrar en «Lo nuevo»">${p.new_rank ? '✨ Nuevo' : '✧ Nuevo'}</button>
-                  <button type="button" class="best-toggle flag-gift ${p.gift ? 'on' : ''}" data-show="gift" data-pid="${p.id}" title="Mostrar en «El mejor regalo para esta Navidad»">${p.gift ? '🎁 Regalo' : '+ Regalo'}</button>
+                  <button type="button" class="best-toggle flag-presale ${p.presale ? 'on' : ''}" data-show="presale" data-pid="${p.id}" title="Poner en la preventa (precio oculto hasta la fecha)">${p.presale ? '⏳ Preventa' : '+ Preventa'}</button>
+                  ${xmasOnAdmin() ? `<button type="button" class="best-toggle flag-gift ${p.gift ? 'on' : ''}" data-show="gift" data-pid="${p.id}" title="Mostrar en «El mejor regalo para esta Navidad»">${p.gift ? '🎁 Regalo' : '+ Regalo'}</button>` : ''}
                 </div></td>
               <td class="muted" data-label="Categoría">${esc(p.category || '—')}</td>
-              <td class="num" data-label="Precio">${money(p.suggested_price)}</td>
+              <td class="num" data-label="Precio">${money(p.suggested_price)}${p.presale && presaleLocked() ? `<div class="small muted">oculto hasta el ${esc(presaleDay())}</div>` : ''}</td>
               <td class="num" data-label="Descuento (Bs)"><div class="disc-ctl"><span>Bs</span><input type="number" min="0" step="0.01" value="${p.discount_bs > 0 ? p.discount_bs : ''}" placeholder="0" data-disc="${p.id}" aria-label="Descuento en Bs"></div>
                 ${p.discount_bs > 0 ? `<div class="small bf-red">${money(p.suggested_price - p.discount_bs)} · -${pctOff(p.discount_bs, p.suggested_price)}%</div>` : ''}</td>
               <td class="num" data-label="Stock">${stockControl(p)}
@@ -2607,8 +2617,8 @@ let loaderCount = 0;
 // Se decide al instante (antes de que llegue la configuración) con lo último que se supo del tema.
 function xmasLoaderOn() {
   if (ADMIN_APP) return false;
-  let st = { on: true, end: '2027-01-06T23:59' };
-  try { st = { ...st, ...(JSON.parse(localStorage.getItem('xmasLoader') || '{}')) }; } catch { /* sin almacenamiento */ }
+  let st = { on: false, end: '2027-01-06T23:59' };
+  try { st = { ...st, ...(JSON.parse(localStorage.getItem('xmasLoader2') || '{}')) }; } catch { /* sin almacenamiento */ }
   return st.on !== false && Date.now() < new Date(`${st.end}:00-04:00`).getTime();
 }
 // Arma (una vez) las capas de la esfera y reinicia la animación cada vez que se muestra la carga.
@@ -2705,7 +2715,7 @@ $('#year').textContent = new Date().getFullYear();
   } catch { /* sin sesión */ }
   // El botón flotante usa el número de WhatsApp configurado en Pagos y cuenta.
   if (settingsCache?.whatsapp) $('#waFloat').href = waLink(settingsCache.whatsapp, 'Hola Distinto SCZ, quiero información sobre sus perfumes.');
-  if (!ADMIN_APP) { applyBlackFriday(); applyXmas(); }
+  if (!ADMIN_APP) { applyBlackFriday(); applyXmas(); applyNy(); }
   router();
 })();
 
@@ -2768,7 +2778,7 @@ function countdownHTML(target, title) {
     </div>`;
 }
 
-function startCountdown(doneText = '¡La oferta terminó!') {
+function startCountdown(doneText = '¡La oferta terminó!', onDone = null) {
   clearInterval(countdownTimer);
   const box = document.getElementById('countdown');
   if (!box) return;
@@ -2779,6 +2789,7 @@ function startCountdown(doneText = '¡La oferta terminó!') {
     if (!left) {
       clearInterval(countdownTimer);
       box.innerHTML = `<div class="cd-title">${doneText}</div>`;
+      if (onDone) onDone();
       return;
     }
     const sec = Math.floor(left / 1000);
@@ -4082,13 +4093,15 @@ new MutationObserver((records) => {
 const SHOW_LISTS = {
   new: { title: '✨ Lo nuevo', on: 'Agregado a «Lo nuevo»', off: 'Quitado de «Lo nuevo»' },
   gift: { title: '🎁 El mejor regalo para esta Navidad', on: 'Agregado a «El mejor regalo»', off: 'Quitado de «El mejor regalo»' },
+  presale: { title: '⏳ Preventa', on: 'Agregado a la preventa', off: 'Quitado de la preventa' },
 };
 function showcaseCard(perfumes) {
   if (!perfumes.length) return '';
   const fresh = perfumes.filter((p) => p.new_rank).sort((a, b) => a.new_rank - b.new_rank);
   const gifts = perfumes.filter((p) => p.gift);
+  const pre = perfumes.filter((p) => p.presale);
   const endTxt = xmasEnd().toLocaleDateString('es-BO', { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' });
-  const xmasOn = settingsCache?.xmas !== '0' && Date.now() < xmasEnd().getTime();
+  const xmasOn = xmasOnAdmin();
   const pills = (list, key) => list.length
     ? list.map((p) => `<span class="sc-pill ${p.active ? '' : 'is-hidden'}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<i></i>'}<span class="sc-name">${esc(p.name)}<small>${esc(p.brand || '')}${p.active ? '' : ' · oculto'}</small></span>
         <button type="button" data-sc-del="${key}" data-pid="${p.id}" aria-label="Quitar ${esc(p.name)}">×</button></span>`).join('')
@@ -4104,15 +4117,14 @@ function showcaseCard(perfumes) {
     </div>`;
   return `
     <details class="card showcase-card" open>
-      <summary><span class="eyebrow" style="margin:0">Lo nuevo y regalos</span>
+      <summary><span class="eyebrow" style="margin:0">Lo nuevo y preventa</span>
         <span class="small muted">· secciones del inicio</span>
-        <span class="badge">${fresh.length} ${fresh.length === 1 ? 'nuevo' : 'nuevos'}</span>${xmasOn ? `<span class="badge">${gifts.length} ${gifts.length === 1 ? 'regalo' : 'regalos'}</span>` : ''}</summary>
+        <span class="badge">${fresh.length} ${fresh.length === 1 ? 'nuevo' : 'nuevos'}</span><span class="badge">${pre.length} en preventa</span>${xmasOn ? `<span class="badge">${gifts.length} ${gifts.length === 1 ? 'regalo' : 'regalos'}</span>` : ''}</summary>
       <div class="sc-grid">
         ${block('new', fresh, 'Los perfumes que acaban de llegar: salen en el inicio, con la etiqueta «Nuevo» y en el botón «✨ Lo nuevo» del catálogo. El último que agregues va primero.')}
-        ${block('gift', gifts, xmasOn
-          ? `Reemplaza a «Los más vendidos» en el inicio hasta el ${endTxt}; después vuelve sola «Los más vendidos». Si no eliges ninguno, se muestran los más vendidos.`
-          : 'La Navidad ya terminó: en el inicio se muestran otra vez «Los más vendidos».')}
-        ${heroBlock(perfumes, xmasOn)}
+        ${block('presale', pre, presaleHelp())}
+        ${xmasOn ? block('gift', gifts, `Reemplaza a «Los más vendidos» en el inicio hasta el ${endTxt}; después vuelve sola «Los más vendidos». Si no eliges ninguno, se muestran los más vendidos.`) : ''}
+        ${xmasOn ? heroBlock(perfumes, xmasOn) : ''}
       </div>
     </details>`;
 }
@@ -4216,7 +4228,7 @@ const XMAS_PHRASES = [
   '¿Regalo de compromiso? No. Regala algo *DISTINTO*.',
 ];
 function xmasEnd() { return new Date(`${settingsCache?.xmas_end || '2027-01-06T23:59'}:00-04:00`); }
-function xmasActive() { return !ADMIN_APP && settingsCache?.xmas !== '0' && Date.now() < xmasEnd().getTime(); }
+function xmasActive() { return !ADMIN_APP && settingsCache?.xmas !== '0' && settingsCache?.ny === '0' && Date.now() < xmasEnd().getTime(); }
 function xmasPhrase() {
   const v = settingsCache?.xmas_phrase ?? '0';
   return /^\d$/.test(v) ? XMAS_PHRASES[Number(v)] || XMAS_PHRASES[0] : v;
@@ -4288,7 +4300,7 @@ function applyXmas() {
   const on = xmasActive();
   document.body.classList.toggle('xmas-mode', on);
   if (!ADMIN_APP) {
-    try { localStorage.setItem('xmasLoader', JSON.stringify({ on: settingsCache?.xmas !== '0', end: settingsCache?.xmas_end || '2027-01-06T23:59' })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem('xmasLoader2', JSON.stringify({ on: settingsCache?.xmas !== '0' && settingsCache?.ny === '0', end: settingsCache?.xmas_end || '2027-01-06T23:59' })); } catch { /* sin almacenamiento */ }
     if (!on) $$('.load-orb').forEach((o) => o.classList.remove('xm-morph'));
   }
   // Color de la barra del celular (arriba) acorde al tema.
@@ -4438,4 +4450,153 @@ function viewComingSoon() {
       <a class="soon-login" href="#/login">Acceso</a>
     </section>`;
   typeWriter($('#typed'), 'Tu fragancia, tu sello', 600);
+}
+
+
+/* =================================================================
+   Año Nuevo (reemplaza a la Navidad) y preventa con precios ocultos
+   ================================================================= */
+const NY_PHRASE = 'Empieza tu *2027* de la mejor manera';
+function nyEnd() { return new Date(`${settingsCache?.ny_end || '2027-01-31T23:59'}:00-04:00`); }
+function nyOn() { return settingsCache?.ny !== '0' && Date.now() < nyEnd().getTime(); }
+function nyActive() { return !ADMIN_APP && nyOn(); }
+// En el panel: ¿todavía corre la Navidad? (solo si se apagó el Año Nuevo).
+function xmasOnAdmin() { return settingsCache?.xmas !== '0' && settingsCache?.ny === '0' && Date.now() < xmasEnd().getTime(); }
+// Lo que va entre *asteriscos* sale en dorado brillante.
+const nyMarkup = (t) => String(t || NY_PHRASE).split('*').map((part, i) => (!part ? '' : i % 2 ? `<em class="ny-hl">${esc(part)}</em>` : esc(part))).join('');
+
+function presaleDate() { return new Date(`${settingsCache?.presale_date || '2027-01-05T00:00'}:00-04:00`); }
+function presaleLocked() { return settingsCache?.presale_on !== '0' && Date.now() < presaleDate().getTime(); }
+const presaleDay = () => presaleDate().toLocaleDateString('es-BO', { day: 'numeric', month: 'long', timeZone: 'America/La_Paz' });
+// "martes 5 de enero" (y la hora solo si no es a medianoche).
+function presaleWhen() {
+  const d = presaleDate();
+  const day = d.toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/La_Paz' }).replace(',', '');
+  const hm = d.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/La_Paz' });
+  return hm === '00:00' ? day : `${day} a las ${hm}`;
+}
+const presalePriceHtml = () => `<div class="product-price presale-price"><span class="pp-lock">🔒</span> Precio el ${esc(presaleDay())}</div>`;
+function presaleHelp() {
+  if (settingsCache?.presale_on === '0') return 'La preventa está apagada (Resumen → Año nuevo y preventa). Estos perfumes se ven como cualquier otro.';
+  return presaleLocked()
+    ? `Salen arriba en el inicio con el contador. <strong>El precio no se muestra ni se puede pedir hasta el ${esc(presaleWhen())}</strong>; mientras tanto, el botón es «Apartar por WhatsApp». Puedes cargarlos con precio 0 y poner el precio real antes de esa fecha. Se pueden pedir aunque no tengan stock.`
+    : 'Los precios ya se revelaron: estos perfumes se venden con su precio y se pueden pedir aunque no tengan stock. Quítalos de aquí cuando termine la preventa.';
+}
+
+// Portada de Año Nuevo: frase grande en dorado y un "2027" con fuegos artificiales.
+function nyHero() {
+  const pre = settingsCache?.presale_on !== '0';
+  const burst = (x, y, d, s) => `<span class="ny-burst" style="--x:${x}%;--y:${y}%;--d:${d}s;--s:${s}">${'<i></i>'.repeat(12)}</span>`;
+  return `
+    <section class="ny-hero">
+      <div class="ny-copy">
+        <div class="ny-kicker">Año nuevo · Distinto SCZ</div>
+        <h1 class="ny-title">${nyMarkup(settingsCache?.ny_phrase || NY_PHRASE)}</h1>
+        <p>Estrena el año con un perfume original. Envíos a toda Bolivia.</p>
+        <div class="hero-actions">
+          ${pre ? '<a class="btn solid" href="#/catalogo?preventa">Ver la preventa</a>' : '<a class="btn solid" href="#/catalogo">Ver el catálogo</a>'}
+          <a class="btn" href="#/catalogo">Todo el catálogo</a>
+        </div>
+      </div>
+      <div class="ny-visual" aria-hidden="true">
+        ${burst(18, 22, 0, 1)}${burst(80, 16, 1.3, 0.8)}${burst(70, 74, 2.4, 0.9)}${burst(26, 78, 3.4, 0.7)}
+        <div class="ny-ring"></div>
+        <div class="ny-year"><span>20</span><span>27</span></div>
+        <div class="ny-cap">Feliz año nuevo</div>
+      </div>
+    </section>`;
+}
+
+// Franja de Año Nuevo arriba del catálogo.
+function nyBanner() {
+  if (!nyActive()) return '';
+  return `
+    <section class="ny-banner" aria-label="Año nuevo en Distinto SCZ">
+      <div class="ny-kicker">Año nuevo · Distinto SCZ</div>
+      <h2 class="ny-banner-title">${nyMarkup(settingsCache?.ny_phrase || NY_PHRASE)}</h2>
+    </section>`;
+}
+
+// Destellos dorados que caen (solo transform: no hace lenta la página).
+function applyNy() {
+  const on = nyActive();
+  document.body.classList.toggle('ny-mode', on);
+  $('#nySparkle')?.remove();
+  if (!on || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const n = window.innerWidth < 720 ? 16 : 30;
+  const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const bits = Array.from({ length: n }, (_, i) => {
+    const kind = i % 4 === 0 ? 'star' : i % 3 === 0 ? 'dot' : 'flake';
+    const dur = 10 + rnd(i, 3) * 9;
+    return `<span class="${kind}" style="left:${(rnd(i, 4) * 100).toFixed(1)}%;--dur:${dur.toFixed(1)}s;--delay:-${(rnd(i, 5) * dur).toFixed(1)}s;--sway:${((rnd(i, 6) - 0.5) * 60).toFixed(0)}px;--rot:${(rnd(i, 7) * 720 - 360).toFixed(0)}deg"></span>`;
+  }).join('');
+  document.body.insertAdjacentHTML('beforeend', `<div class="ny-sparkle" id="nySparkle" aria-hidden="true">${bits}</div>`);
+}
+
+// Sección "Preventa" arriba del inicio, con la cuenta regresiva hasta que se revelan los precios.
+function fillPresale(perfumes, { mode, countdown }) {
+  const box = $('#homePresale');
+  if (!box) return;
+  const list = perfumes.filter((p) => p.presale);
+  if (!list.length) { box.innerHTML = ''; return; }
+  const locked = list.some((p) => p.locked);
+  box.innerHTML = `
+    <section class="section presale-section ${locked ? 'is-locked' : 'is-open'}" id="presale">
+      <div class="presale-head">
+        <div class="eyebrow">⏳ Preventa exclusiva</div>
+        <h2>${locked ? 'Perfumes exclusivos que llegan este 2027' : '¡Ya están los precios de la preventa!'}</h2>
+        <p class="muted">${locked
+          ? `Los precios se revelan el <strong>${esc(presaleWhen())}</strong>. Mira los perfumes y escríbenos para apartar el tuyo.`
+          : 'Pide el tuyo antes de que se acaben.'}</p>
+        ${locked && countdown ? countdownHTML(presaleDate(), 'Los precios se revelan en') : ''}
+      </div>
+      <div class="grid best-grid">${list.map((p) => productCard(p, { mode })).join('')}</div>
+      <div class="center" style="margin-top:1.2rem"><a class="btn" href="#/catalogo?preventa">Ver toda la preventa</a></div>
+    </section>`;
+  // Al llegar a cero se vuelve a cargar el inicio, ya con los precios.
+  if (locked && countdown) startCountdown('¡Ya se revelaron los precios!', () => setTimeout(() => { if (location.hash === '' || location.hash === '#/' || location.hash === '#') router(); }, 2500));
+}
+
+// Panel (Resumen): tema de Año Nuevo y preventa.
+function nyCard() {
+  const on = settingsCache?.ny !== '0';
+  const live = on && Date.now() < nyEnd().getTime();
+  const preOn = settingsCache?.presale_on !== '0';
+  return `
+    <form class="card xmas-card ny-card ${live ? 'is-on' : ''}" id="nyForm">
+      <div>
+        <div class="eyebrow" style="margin:0">Tema de temporada</div>
+        <h3 style="margin:0.3rem 0">🥂 Año nuevo ${live ? '· <span class="xm-on">Activo</span>' : on ? '· terminó' : '· apagado'}</h3>
+        <p class="small muted" style="margin:0">Negro y dorado, destellos y la frase grande en el inicio. Mientras está encendido, el tema de Navidad no se muestra.</p>
+        <h3 style="margin:1.1rem 0 0.3rem">⏳ Preventa ${preOn ? (presaleLocked() ? '· <span class="xm-on">Precios ocultos</span>' : '· precios visibles') : '· apagada'}</h3>
+        <p class="small muted" style="margin:0">Los perfumes de la preventa se eligen en Catálogo → «Lo nuevo y preventa». Su precio se ve recién en la fecha que pongas aquí.</p>
+      </div>
+      <div class="bf-fields">
+        <label class="checkbox"><input type="checkbox" name="ny" ${on ? 'checked' : ''}> Tema de Año nuevo encendido</label>
+        <div class="field" style="margin:0"><label for="ny-end">Se apaga solo el</label><input type="datetime-local" id="ny-end" name="ny_end" value="${esc(settingsCache?.ny_end || '2027-01-31T23:59')}"></div>
+        <div class="field" style="margin:0"><label for="ny-ph">Frase (pon entre *asteriscos* lo que sale en dorado)</label>
+          <input id="ny-ph" name="ny_phrase" maxlength="90" value="${esc(settingsCache?.ny_phrase || NY_PHRASE)}"></div>
+        <label class="checkbox"><input type="checkbox" name="presale_on" ${preOn ? 'checked' : ''}> Preventa encendida</label>
+        <div class="field" style="margin:0"><label for="pre-date">Se revelan los precios el</label><input type="datetime-local" id="pre-date" name="presale_date" value="${esc(settingsCache?.presale_date || '2027-01-05T00:00')}"></div>
+        <button class="btn solid" type="submit">Guardar</button>
+      </div>
+    </form>`;
+}
+function bindNyCard(root) {
+  const f = $('#nyForm', root);
+  if (!f) return;
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const phrase = f.ny_phrase.value.trim();
+    if (!phrase) { toast('Escribe la frase de Año nuevo', true); return; }
+    withBusy(e.submitter, async () => {
+      settingsCache = (await api('/api/admin/settings', { method: 'PUT', body: {
+        ny: f.ny.checked, ny_end: f.ny_end.value, ny_phrase: phrase, presale_on: f.presale_on.checked, presale_date: f.presale_date.value,
+      } })).settings;
+      applyXmas();
+      applyNy();
+      toast('Guardado 🥂');
+      viewAdmin('resumen');
+    });
+  });
 }

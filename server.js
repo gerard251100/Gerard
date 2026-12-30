@@ -345,12 +345,13 @@ const AVAILABILITY = ['auto', 'available', 'soldout'];
 function canSell(p, qty) {
   if (p.availability === 'soldout') return false;
   if (p.availability === 'available') return true;
+  if (p.id && presaleState().ids.has(p.id)) return true; // preventa: se pide aunque todavía no llegó
   return p.stock == null || p.stock >= qty;
 }
 
 // Vitrinas del inicio: "Lo nuevo" (lo último que llegó, el más reciente primero) y
 // "El mejor regalo" (Navidad). Se guardan como listas de ids en ajustes, sin tocar la tabla de perfumes.
-const SHOWCASES = { new: 'showcase_new', gift: 'showcase_gift' };
+const SHOWCASES = { new: 'showcase_new', gift: 'showcase_gift', presale: 'showcase_presale' };
 function showcaseIds(list) {
   try {
     const a = JSON.parse(db.prepare('SELECT value FROM settings WHERE key = ?').get(SHOWCASES[list])?.value || '[]');
@@ -360,25 +361,51 @@ function showcaseIds(list) {
 function showcaseFlags() {
   const news = showcaseIds('new');
   const gifts = new Set(showcaseIds('gift'));
-  return (p) => ({ new_rank: news.indexOf(p.id) + 1, gift: gifts.has(p.id) ? 1 : 0 });
+  const pre = new Set(showcaseIds('presale'));
+  return (p) => ({ new_rank: news.indexOf(p.id) + 1, gift: gifts.has(p.id) ? 1 : 0, presale: pre.has(p.id) ? 1 : 0 });
 }
+
+// Preventa: los perfumes elegidos se ven en la tienda, pero su precio no sale del servidor
+// (ni se pueden pedir) hasta la fecha de revelación (hora de Bolivia). Después se venden aunque falte stock.
+function presaleState() {
+  const s = getSettings();
+  const on = s.presale_on !== '0';
+  const revealAt = new Date(`${s.presale_date}:00-04:00`).getTime();
+  return { on, locked: on && Date.now() < revealAt, ids: on ? new Set(showcaseIds('presale')) : new Set() };
+}
+function presaleLockedId(id) {
+  const ps = presaleState();
+  return ps.locked && ps.ids.has(Number(id));
+}
+const PRESALE_LOCKED_MSG = 'Los precios de la preventa todavía no se revelan. Escríbenos por WhatsApp para apartar el tuyo.';
 
 route('GET', '/api/catalog', async () => {
   const flags = showcaseFlags();
+  const ps = presaleState();
   return {
   combos: publicCombos(),
+  presale_locked: ps.locked,
   perfumes: db
-    .prepare(`SELECT ${PUBLIC_FIELDS}, suggested_price, discount_bs FROM perfumes WHERE active = 1 ORDER BY brand, name`)
+    .prepare(`SELECT ${PUBLIC_FIELDS}, suggested_price, discount_bs, availability AS av FROM perfumes WHERE active = 1 ORDER BY brand, name`)
     .all()
-    .map(({ suggested_price, discount_bs, decants_on, decants, ...p }) => ({
-      ...p,
-      decants: decantSizes({ decants_on, decants }),
-      price: finalPrice({ suggested_price, discount_bs }),
-      list_price: suggested_price,
-      discount_bs: discount_bs > 0 ? discount_bs : 0,
-      discount_pct: discountPct({ suggested_price, discount_bs }),
-      ...flags(p),
-    })),
+    .map(({ suggested_price, discount_bs, decants_on, decants, av, ...p }) => {
+      const out = {
+        ...p,
+        decants: decantSizes({ decants_on, decants }),
+        price: finalPrice({ suggested_price, discount_bs }),
+        list_price: suggested_price,
+        discount_bs: discount_bs > 0 ? discount_bs : 0,
+        discount_pct: discountPct({ suggested_price, discount_bs }),
+        ...flags(p),
+        presale: 0,
+      };
+      if (!ps.ids.has(p.id)) return out;
+      out.presale = 1;
+      out.sold_out = av === 'soldout' ? 1 : 0; // en preventa no se agota por falta de stock
+      if (!ps.locked) return out;
+      // Antes de la fecha: el precio no se envía.
+      return { ...out, locked: 1, price: null, list_price: null, discount_bs: 0, discount_pct: 0, decants: [] };
+    }),
   };
 });
 
@@ -386,9 +413,10 @@ route('GET', '/api/catalog', async () => {
 route('POST', '/api/catalog/check', async (ctx) => {
   const id = Number(ctx.body.perfume_id);
   const qty = Math.floor(Number(ctx.body.quantity));
-  const p = db.prepare('SELECT name, stock, availability, decants_on, decants FROM perfumes WHERE id = ? AND active = 1').get(id);
+  const p = db.prepare('SELECT id, name, stock, availability, decants_on, decants FROM perfumes WHERE id = ? AND active = 1').get(id);
   if (!p) return { ok: false, message: 'Este perfume ya no está disponible' };
   if (!Number.isFinite(qty) || qty < 1) return { ok: false, message: 'Cantidad inválida' };
+  if (presaleLockedId(id)) return { ok: false, message: PRESALE_LOCKED_MSG };
   // Los decants no usan el stock de frascos sellados: basta con que esa presentación esté activa.
   if (ctx.body.decant_ml) {
     return decantSizes(p).some((d) => d.ml === Number(ctx.body.decant_ml))
@@ -554,6 +582,7 @@ function createOrder(b, vendor) {
     if (it.combo_id) return comboLines(it, qty, getPerfume);
     const p = getPerfume.get(Number(it.perfume_id));
     if (!p) throw new HttpError(400, 'Uno de los perfumes ya no está disponible');
+    if (presaleLockedId(p.id)) throw new HttpError(409, `${p.name}: ${PRESALE_LOCKED_MSG}`);
     if (it.decant_ml) {
       const d = decantSizes(p).find((x) => x.ml === Number(it.decant_ml));
       if (!d) throw new HttpError(409, `El decant de ${p.name} ya no está disponible`);
@@ -905,12 +934,15 @@ route('PATCH', '/api/orders/:id/payment', async (ctx) => {
 // ---- Ajustes de la tienda (QR de pago, WhatsApp)
 
 const SETTING_KEYS = ['payment_qr', 'whatsapp', 'coming_soon', 'black_friday', 'black_friday_end', 'raffle_on', 'raffle_date', 'raffle_prizes', 'brand_lines',
-  'xmas', 'xmas_end', 'xmas_phrase', 'xmas_hero'];
+  'xmas', 'xmas_end', 'xmas_phrase', 'xmas_hero', 'ny', 'ny_end', 'ny_phrase', 'presale_on', 'presale_date'];
 const DEFAULT_SETTINGS = {
   payment_qr: '/img/qr-yape.jpg', whatsapp: '59163626511', coming_soon: '',
   black_friday: '1', black_friday_end: '2026-11-30T23:59', // diseño Black Friday y fecha en que termina la oferta
   raffle_on: '1', raffle_date: '2026-11-30T20:00', raffle_prizes: 'Yara Elixir|Asad clásico', // sorteo (premios separados por |)
   xmas: '1', xmas_end: '2027-01-06T23:59', xmas_phrase: '0', // tema de Navidad: se apaga solo después de xmas_end
+  // Tema de Año Nuevo (reemplaza a la Navidad mientras está encendido) y preventa con fecha de revelación de precios.
+  ny: '1', ny_end: '2027-01-31T23:59', ny_phrase: 'Empieza tu *2027* de la mejor manera',
+  presale_on: '1', presale_date: '2027-01-05T00:00',
 };
 
 function getSettings() {
@@ -968,6 +1000,19 @@ route('PUT', '/api/admin/settings', async (ctx) => {
     const end = text(ctx.body.xmas_end, 20);
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(end)) throw new HttpError(400, 'Fecha de fin del tema de Navidad inválida');
     upsert.run('xmas_end', end);
+  }
+  if ('ny' in ctx.body) upsert.run('ny', ctx.body.ny ? '1' : '0');
+  if ('presale_on' in ctx.body) upsert.run('presale_on', ctx.body.presale_on ? '1' : '0');
+  for (const [key, label] of [['ny_end', 'de fin del tema de Año Nuevo'], ['presale_date', 'de la preventa']]) {
+    if (!(key in ctx.body)) continue;
+    const d = text(ctx.body[key], 20);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d)) throw new HttpError(400, `Fecha ${label} inválida`);
+    upsert.run(key, d);
+  }
+  if ('ny_phrase' in ctx.body) {
+    const ph = text(ctx.body.ny_phrase, 90);
+    if (!ph) throw new HttpError(400, 'Escribe la frase de Año Nuevo');
+    upsert.run('ny_phrase', ph);
   }
   // Perfume de la portada de Navidad: un id de perfume, o vacío = se elige solo.
   if ('xmas_hero' in ctx.body) {
@@ -2230,6 +2275,7 @@ const comboLabel = (p, ml) => [p.brand, p.name, ml ? `Decant ${ml} ml` : p.size_
 // Precio normal (el de hoy en el catálogo) de una opción, o null si hoy no se puede vender.
 function optionPrice(p, ml, qty = 1) {
   if (!p || !p.active) return null;
+  if (p.id && presaleLockedId(p.id)) return null; // preventa: precio oculto hasta la fecha
   if (ml) {
     const d = decantSizes(p).find((x) => x.ml === ml);
     return d ? d.price : null;
